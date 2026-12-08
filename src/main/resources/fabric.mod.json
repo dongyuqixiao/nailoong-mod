@@ -17,6 +17,9 @@
 	"entrypoints": {
 		"main": [
 			"com.yuqixiaodong.nailong.Nailoong"
+		],
+		"client": [
+			"com.yuqixiaodong.nailong.NailoongClient"
 		]
 	},
 	"mixins": [

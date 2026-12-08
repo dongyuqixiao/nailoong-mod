@@ -1,3 +1,6 @@
 {
-  "item.nailoong.nailoong_gem": "奶龙宝石"
+  "item.nailoong.nailoong_gem": "奶龙宝石",
+  "block.nailoong.nailoong_block": "奶块",
+  "sounds.nailoong.wow": "奶块：Wow",
+  "sounds.nailoong.nai_block_mining": "挖掘奶块"
 }

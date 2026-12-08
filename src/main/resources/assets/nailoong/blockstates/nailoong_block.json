@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "nailoong:block/nailoong_block"
+    },
+    "facing=east": {
+      "model": "nailoong:block/nailoong_block",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "nailoong:block/nailoong_block",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "nailoong:block/nailoong_block",
+      "y": 270
+    }
+  }
+}

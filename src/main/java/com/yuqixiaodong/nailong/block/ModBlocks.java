@@ -1,0 +1,52 @@
+package com.yuqixiaodong.nailong.block;
+
+import com.yuqixiaodong.nailong.Nailoong;
+import com.yuqixiaodong.nailong.item.NailoongBlockItem;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.minecraft.block.AbstractBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.MapColor;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemGroups;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.sound.BlockSoundGroup;
+
+import java.util.function.Function;
+
+public class ModBlocks {
+	public static final Block NAILOONG_BLOCK = registerBlock(
+		"nailoong_block",
+		new NailoongBlock(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.YELLOW)
+				.strength(5.0f, 6.0f)
+				.requiresTool()
+				.sounds(BlockSoundGroup.AMETHYST_BLOCK)
+				.nonOpaque()
+		),
+		block -> new NailoongBlockItem(block, new Item.Settings())
+	);
+
+	private static Block registerBlock(String name, Block block) {
+		return registerBlock(name, block, b -> new BlockItem(b, new Item.Settings()));
+	}
+
+	private static Block registerBlock(String name, Block block, Function<Block, BlockItem> itemFactory) {
+		registerBlockItem(name, itemFactory.apply(block));
+		return Registry.register(Registries.BLOCK, Nailoong.id(name), block);
+	}
+
+	private static void registerBlockItem(String name, BlockItem blockItem) {
+		Registry.register(Registries.ITEM, Nailoong.id(name), blockItem);
+	}
+
+	public static void registerModBlocks() {
+		Nailoong.LOGGER.info("Registering Mod Blocks for " + Nailoong.MOD_ID);
+
+		ItemGroupEvents.modifyEntriesEvent(ItemGroups.BUILDING_BLOCKS).register(entries -> {
+			entries.add(NAILOONG_BLOCK);
+		});
+	}
+}

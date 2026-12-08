@@ -1,6 +1,8 @@
 package com.yuqixiaodong.nailong;
 
+import com.yuqixiaodong.nailong.block.ModBlocks;
 import com.yuqixiaodong.nailong.item.ModItems;
+import com.yuqixiaodong.nailong.sound.ModSounds;
 import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.util.Identifier;
@@ -22,7 +24,9 @@ public class Nailoong implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
+		ModSounds.registerModSounds();
 		ModItems.registerModItems();
+		ModBlocks.registerModBlocks();
 		LOGGER.info("Hello Fabric world!");
 	}
 

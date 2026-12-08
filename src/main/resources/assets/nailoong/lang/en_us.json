@@ -1,3 +1,6 @@
 {
-  "item.nailoong.nailoong_gem": "Nailoong Gem"
+  "item.nailoong.nailoong_gem": "Nailoong Gem",
+  "block.nailoong.nailoong_block": "Nai Block",
+  "sounds.nailoong.wow": "Nai Block: Wow",
+  "sounds.nailoong.nai_block_mining": "Mining Nai Block"
 }

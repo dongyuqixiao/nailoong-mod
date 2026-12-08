@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "nailoong:nailoong_block"
+    }
+  ],
+  "result": {
+    "count": 9,
+    "id": "nailoong:nailoong_gem"
+  }
+}

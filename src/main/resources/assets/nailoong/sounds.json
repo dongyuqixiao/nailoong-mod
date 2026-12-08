@@ -1,0 +1,14 @@
+{
+  "wow": {
+    "subtitle": "sounds.nailoong.wow",
+    "sounds": [
+      "nailoong:wow"
+    ]
+  },
+  "nai_block_mining": {
+    "subtitle": "sounds.nailoong.nai_block_mining",
+    "sounds": [
+      "nailoong:nai_block_sound"
+    ]
+  }
+}
