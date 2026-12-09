@@ -1,6 +1,7 @@
 package com.yuqixiaodong.nailong;
 
 import com.yuqixiaodong.nailong.block.ModBlocks;
+import com.yuqixiaodong.nailong.item.ModItemGroups;
 import com.yuqixiaodong.nailong.item.ModItems;
 import com.yuqixiaodong.nailong.sound.ModSounds;
 import net.fabricmc.api.ModInitializer;
@@ -27,6 +28,7 @@ public class Nailoong implements ModInitializer {
 		ModSounds.registerModSounds();
 		ModItems.registerModItems();
 		ModBlocks.registerModBlocks();
+		ModItemGroups.registerItemGroups();
 		LOGGER.info("Hello Fabric world!");
 	}
 

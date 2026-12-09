@@ -18,10 +18,13 @@
   - 挖掘奶块客户端循环播放 `nai_block_mining`（`NailoongMiningSoundInstance.java`），松手/移开准星/破坏/退出世界时立刻停止；
   - 玩家 9 格内无遮挡进入视野（5 tick 节流、点积 > 0.5、`world.raycast` 检测）首次看见奶块播放 `wow`，带 45 秒（900 ticks）全局冷却。
 
+## 已完成内容（v1.1.0 开发中，分支 `feat/v1.1.0`）
+- **专属创造模式物品栏**（任务 1，已通过构建与 `runClient` 实测）：`nailoong:nailoong_group`（奶龙模组 / Nailoong Mod，注册于 `item/ModItemGroups.java`，在 `Nailoong.java` 初始化），图标为 `nailoong_gem`，已收录 `nailoong_gem` 与 `nailoong_block`，并同时保留二者的原版创造栏位；已补全 `zh_cn.json` / `en_us.json` 翻译键 `itemgroup.nailoong.nailoong_group`。
+
 ## 关键文件索引
 - **Java 源码（`src/main/java/com/yuqixiaodong/nailong/`）**：
   - `Nailoong.java`（主入口）、`NailoongClient.java`（Cutout 渲染、挖掘循环音与视野音效）
-  - `item/ModItems.java`、`item/NailoongBlockItem.java`
+  - `item/ModItems.java`、`item/ModItemGroups.java`、`item/NailoongBlockItem.java`
   - `block/ModBlocks.java`、`block/NailoongBlock.java`
   - `sound/ModSounds.java`、`client/sound/NailoongMiningSoundInstance.java`
 - **客户端资产（`src/main/resources/assets/nailoong/`）**：
@@ -34,6 +37,6 @@
 - **建模工程源文件**：`models/nailoong_block.bbmodel`、`models/nailoong_block.png`
 
 ## 当前待办（TODO）
-- [ ] 将最新 `build/libs/nailoong-1.0.0.jar` 放入 PCL2 实机测试（合成/放置/铁镐挖掘与停挖即停/9格45秒视野触发/音量手感）。
-- [ ] 实测通过后将 `src/`、`RULES.md`、`PROGRESS.md`、`.gitignore` 统一 commit 并 push 至 GitHub。
-- [ ] 规划下一个模组功能模块。
+- [x] v1.1.0 任务 1：新增专属创造模式物品栏 `nailoong:nailoong_group` 并完成 `runClient` 实测。
+- [ ] v1.1.0 任务 2：新增奶龙矿石（`nailoong_ore`）与深板岩奶龙矿石（`deepslate_nailoong_ore`）及配套标签、模型/贴图、掉落表与熔炉/高炉配方。
+- [ ] 将最新成品包放入 PCL2 实机测试并在版本完成后统一合并/推送至 GitHub。

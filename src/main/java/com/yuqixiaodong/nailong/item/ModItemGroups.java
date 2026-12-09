@@ -1,0 +1,36 @@
+package com.yuqixiaodong.nailong.item;
+
+import com.yuqixiaodong.nailong.Nailoong;
+import com.yuqixiaodong.nailong.block.ModBlocks;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.item.ItemGroup;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.text.Text;
+
+public class ModItemGroups {
+	public static final RegistryKey<ItemGroup> NAILOONG_GROUP_KEY = RegistryKey.of(
+		RegistryKeys.ITEM_GROUP,
+		Nailoong.id("nailoong_group")
+	);
+
+	public static final ItemGroup NAILOONG_GROUP = Registry.register(
+		Registries.ITEM_GROUP,
+		NAILOONG_GROUP_KEY,
+		FabricItemGroup.builder()
+			.icon(() -> new ItemStack(ModItems.NAILOONG_GEM))
+			.displayName(Text.translatable("itemgroup.nailoong.nailoong_group"))
+			.entries((displayContext, entries) -> {
+				entries.add(ModItems.NAILOONG_GEM);
+				entries.add(ModBlocks.NAILOONG_BLOCK);
+			})
+			.build()
+	);
+
+	public static void registerItemGroups() {
+		Nailoong.LOGGER.info("Registering Item Groups for " + Nailoong.MOD_ID);
+	}
+}
