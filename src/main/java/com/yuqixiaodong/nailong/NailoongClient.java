@@ -2,11 +2,13 @@ package com.yuqixiaodong.nailong;
 
 import com.yuqixiaodong.nailong.block.ModBlocks;
 import com.yuqixiaodong.nailong.block.NailoongBlock;
+import com.yuqixiaodong.nailong.block.NailoongOreBlock;
 import com.yuqixiaodong.nailong.client.sound.NailoongMiningSoundInstance;
 import com.yuqixiaodong.nailong.sound.ModSounds;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.RenderLayer;
@@ -14,11 +16,17 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 public class NailoongClient implements ClientModInitializer {
 	private static final int VISION_CHECK_INTERVAL_TICKS = 5;
@@ -27,16 +35,25 @@ public class NailoongClient implements ClientModInitializer {
 	private static final int VISION_SCAN_RADIUS = 9;
 	private static final double VISION_FOV_DOT_THRESHOLD = 0.5;
 	private static final int VISION_COOLDOWN_TICKS = 45 * 20;
+	private static final int MAX_SEEN_ORE_POSITIONS = 4096;
 
 	private static NailoongMiningSoundInstance activeMiningSound;
 	private static int visionCheckTickCounter = 0;
+
+	// 奶块视野音效状态（独立冷却与可见状态）
 	private static int visionCooldownTicks = 0;
 	private static boolean wasNailoongVisible = false;
+
+	// 奶龙矿石视野音效状态（与奶块完全独立）
+	private static int oreVisionCooldownTicks = 0;
+	private static final Set<BlockPos> seenOrePositions = new HashSet<>();
+	private static ClientWorld lastVisionWorld = null;
 
 	@Override
 	public void onInitializeClient() {
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.NAILOONG_BLOCK, RenderLayer.getCutout());
 		NailoongBlock.onClientPlacedCallback = () -> wasNailoongVisible = true;
+		NailoongOreBlock.onClientPlacedCallback = pos -> seenOrePositions.add(pos.toImmutable());
 		ClientTickEvents.END_CLIENT_TICK.register(NailoongClient::onEndClientTick);
 	}
 
@@ -46,14 +63,22 @@ public class NailoongClient implements ClientModInitializer {
 			wasNailoongVisible = false;
 			visionCheckTickCounter = 0;
 			visionCooldownTicks = 0;
+			oreVisionCooldownTicks = 0;
+			seenOrePositions.clear();
+			lastVisionWorld = null;
 			return;
+		}
+		if (client.world != lastVisionWorld) {
+			lastVisionWorld = client.world;
+			wasNailoongVisible = false;
+			seenOrePositions.clear();
 		}
 		if (client.isPaused()) {
 			return;
 		}
 
 		updateMiningSound(client);
-		updateVisionSound(client);
+		updateVisionSounds(client);
 	}
 
 	private static void updateMiningSound(MinecraftClient client) {
@@ -89,9 +114,12 @@ public class NailoongClient implements ClientModInitializer {
 		}
 	}
 
-	private static void updateVisionSound(MinecraftClient client) {
+	private static void updateVisionSounds(MinecraftClient client) {
 		if (visionCooldownTicks > 0) {
 			visionCooldownTicks--;
+		}
+		if (oreVisionCooldownTicks > 0) {
+			oreVisionCooldownTicks--;
 		}
 
 		visionCheckTickCounter++;
@@ -100,30 +128,58 @@ public class NailoongClient implements ClientModInitializer {
 		}
 		visionCheckTickCounter = 0;
 
-		BlockPos visiblePos = findVisibleNailoongBlock(client.player, client.world);
-		if (visiblePos != null) {
+		VisionScanResult scan = scanVisibleTargets(client.player, client.world);
+
+		// 1. 奶块视野音效（wow）
+		if (scan.visibleNailoongBlock() != null) {
 			if (!wasNailoongVisible && visionCooldownTicks == 0) {
-				client.getSoundManager().play(new PositionedSoundInstance(
-					ModSounds.WOW,
-					SoundCategory.BLOCKS,
-					1.0f,
-					1.0f,
-					SoundInstance.createRandom(),
-					visiblePos
-				));
+				playPositionedBlockSound(client, ModSounds.WOW, scan.visibleNailoongBlock());
 				visionCooldownTicks = VISION_COOLDOWN_TICKS;
 			}
 			wasNailoongVisible = true;
 		} else {
 			wasNailoongVisible = false;
 		}
+
+		// 2. 奶龙矿石视野音效（en，独立冷却与已见位置集合）
+		if (!scan.visibleOres().isEmpty()) {
+			if (scan.nearestUnseenOre() != null && oreVisionCooldownTicks == 0) {
+				playPositionedBlockSound(client, ModSounds.EN, scan.nearestUnseenOre());
+				oreVisionCooldownTicks = VISION_COOLDOWN_TICKS;
+			}
+			seenOrePositions.addAll(scan.visibleOres());
+			if (seenOrePositions.size() > MAX_SEEN_ORE_POSITIONS) {
+				BlockPos playerPos = client.player.getBlockPos();
+				seenOrePositions.removeIf(pos -> pos.getSquaredDistance(playerPos) > 64.0 * 64.0);
+			}
+		}
 	}
 
-	private static BlockPos findVisibleNailoongBlock(ClientPlayerEntity player, ClientWorld world) {
+	private static void playPositionedBlockSound(MinecraftClient client, SoundEvent sound, BlockPos pos) {
+		client.getSoundManager().play(new PositionedSoundInstance(
+			sound,
+			SoundCategory.BLOCKS,
+			1.0f,
+			1.0f,
+			SoundInstance.createRandom(),
+			pos
+		));
+	}
+
+	private static boolean isNailoongOre(BlockState state) {
+		return state.isOf(ModBlocks.NAILOONG_ORE) || state.isOf(ModBlocks.DEEPSLATE_NAILOONG_ORE);
+	}
+
+	private static VisionScanResult scanVisibleTargets(ClientPlayerEntity player, ClientWorld world) {
 		Vec3d eyePos = player.getEyePos();
 		Vec3d lookVec = player.getRotationVec(1.0f).normalize();
 		BlockPos center = BlockPos.ofFloored(eyePos);
 		BlockPos.Mutable mutablePos = new BlockPos.Mutable();
+
+		BlockPos visibleNailoongBlock = null;
+		List<BlockPos> visibleOres = new ArrayList<>();
+		BlockPos nearestUnseenOre = null;
+		double nearestUnseenOreDistSq = Double.MAX_VALUE;
 
 		for (int dx = -VISION_SCAN_RADIUS; dx <= VISION_SCAN_RADIUS; dx++) {
 			for (int dy = -VISION_SCAN_RADIUS; dy <= VISION_SCAN_RADIUS; dy++) {
@@ -133,7 +189,13 @@ public class NailoongClient implements ClientModInitializer {
 						continue;
 					}
 					mutablePos.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
-					if (!world.getBlockState(mutablePos).isOf(ModBlocks.NAILOONG_BLOCK)) {
+					BlockState state = world.getBlockState(mutablePos);
+					boolean isNailoongBlock = state.isOf(ModBlocks.NAILOONG_BLOCK);
+					boolean isOre = !isNailoongBlock && isNailoongOre(state);
+					if (!isNailoongBlock && !isOre) {
+						continue;
+					}
+					if (isNailoongBlock && visibleNailoongBlock != null) {
 						continue;
 					}
 
@@ -156,12 +218,27 @@ public class NailoongClient implements ClientModInitializer {
 					));
 					boolean unobstructed = rayHit.getType() == HitResult.Type.MISS
 						|| (rayHit.getType() == HitResult.Type.BLOCK && rayHit.getBlockPos().equals(mutablePos));
-					if (unobstructed) {
-						return mutablePos.toImmutable();
+					if (!unobstructed) {
+						continue;
+					}
+
+					BlockPos immutablePos = mutablePos.toImmutable();
+					if (isNailoongBlock) {
+						visibleNailoongBlock = immutablePos;
+					} else {
+						visibleOres.add(immutablePos);
+						if (!seenOrePositions.contains(immutablePos) && distSq < nearestUnseenOreDistSq) {
+							nearestUnseenOreDistSq = distSq;
+							nearestUnseenOre = immutablePos;
+						}
 					}
 				}
 			}
 		}
-		return null;
+
+		return new VisionScanResult(visibleNailoongBlock, visibleOres, nearestUnseenOre);
+	}
+
+	private record VisionScanResult(BlockPos visibleNailoongBlock, List<BlockPos> visibleOres, BlockPos nearestUnseenOre) {
 	}
 }

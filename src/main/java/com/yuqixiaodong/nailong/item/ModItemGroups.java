@@ -25,7 +25,10 @@ public class ModItemGroups {
 			.displayName(Text.translatable("itemgroup.nailoong.nailoong_group"))
 			.entries((displayContext, entries) -> {
 				entries.add(ModItems.NAILOONG_GEM);
+				entries.add(ModItems.NAILOONG_EGG);
 				entries.add(ModBlocks.NAILOONG_BLOCK);
+				entries.add(ModBlocks.NAILOONG_ORE);
+				entries.add(ModBlocks.DEEPSLATE_NAILOONG_ORE);
 			})
 			.build()
 	);

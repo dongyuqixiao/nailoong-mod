@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 1.0,
+  "group": "nailoong_gem",
+  "ingredient": {
+    "item": "nailoong:deepslate_nailoong_ore"
+  },
+  "result": {
+    "id": "nailoong:nailoong_gem"
+  }
+}

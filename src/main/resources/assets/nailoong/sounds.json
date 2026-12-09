@@ -10,5 +10,11 @@
     "sounds": [
       "nailoong:nai_block_sound"
     ]
+  },
+  "en": {
+    "subtitle": "sounds.nailoong.en",
+    "sounds": [
+      "nailoong:en"
+    ]
   }
 }
