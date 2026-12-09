@@ -26,6 +26,7 @@ public class ModItemGroups {
 			.entries((displayContext, entries) -> {
 				entries.add(ModItems.NAILOONG_GEM);
 				entries.add(ModItems.NAILOONG_EGG);
+				entries.add(ModItems.YELLOW_PEACH);
 				entries.add(ModBlocks.NAILOONG_BLOCK);
 				entries.add(ModBlocks.NAILOONG_ORE);
 				entries.add(ModBlocks.DEEPSLATE_NAILOONG_ORE);

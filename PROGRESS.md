@@ -19,7 +19,7 @@
   - 玩家 9 格内无遮挡进入视野（5 tick 节流、点积 > 0.5、`world.raycast` 检测）首次看见奶块播放 `wow`，带 45 秒（900 ticks）全局冷却。
 
 ## 已完成内容（v1.1.0 开发中，分支 `feat/v1.1.0`）
-- **专属创造模式物品栏**（任务 1，已通过构建与 `runClient` 实测）：`nailoong:nailoong_group`（奶龙模组 / Nailoong Mod，注册于 `item/ModItemGroups.java`，在 `Nailoong.java` 初始化），图标为 `nailoong_gem`，已收录 `nailoong_gem`、`nailoong_egg`、`nailoong_block`、`nailoong_ore`、`deepslate_nailoong_ore`，并保留各自原版创造栏位；已补全 `zh_cn.json` / `en_us.json` 翻译键 `itemgroup.nailoong.nailoong_group`。
+- **专属创造模式物品栏**（任务 1，已通过构建与 `runClient` 实测）：`nailoong:nailoong_group`（奶龙模组 / Nailoong Mod，注册于 `item/ModItemGroups.java`，在 `Nailoong.java` 初始化），图标为 `nailoong_gem`，已收录 `nailoong_gem`、`nailoong_egg`、`yellow_peach`、`nailoong_block`、`nailoong_ore`、`deepslate_nailoong_ore`，并保留各自原版创造栏位；已补全 `zh_cn.json` / `en_us.json` 翻译键 `itemgroup.nailoong.nailoong_group`。
 - **奶龙矿石、深板岩奶龙矿石、奶蛋与矿石视野音效**（任务 2，已通过构建与 `runClient` 实测）：
   - **物品**：`nailoong:nailoong_egg`（奶蛋 / Nai Egg，注册于 `ModItems.java`，加入专属栏与原版原材料栏）；由 `models/nailoong_egg_src.jpg` 去白底导出为 256×256 透明 PNG `textures/item/nailoong_egg.png` 并配 `models/item/nailoong_egg.json`。
   - **方块**：`nailoong:nailoong_ore`（奶龙矿石，石头音效、`strength(3.0f, 3.0f).requiresTool()`）与 `nailoong:deepslate_nailoong_ore`（深板岩奶龙矿石，深板岩音效、`strength(4.5f, 3.0f).requiresTool()`），使用 `NailoongOreBlock.java`（继承普通 `Block`，挖掘不直接掉经验，附客户端放置回调），已加入专属栏、原版自然方块栏及 `mineable/pickaxe.json` / `needs_iron_tool.json`，并配套 blockstates、模型与 16×16 占位贴图。
@@ -29,6 +29,9 @@
   - **矿脉蓝图（`data/nailoong/worldgen/configured_feature/`）**：`nailoong_ore.json`（`size = 9`）与 `nailoong_ore_small.json`（`size = 4`），均为 `minecraft:ore`、`discard_chance_on_air_exposure = 0.0`，分别替换 `stone_ore_replaceables` → `nailoong:nailoong_ore` 与 `deepslate_ore_replaceables` → `nailoong:deepslate_nailoong_ore`。
   - **三层投放规则（`data/nailoong/worldgen/placed_feature/`）**：`nailoong_ore_upper.json`（`count = 90`，`trapezoid` `Y = 64 ~ 384`）、`nailoong_ore_middle.json`（`count = 13`，`trapezoid` `Y = -48 ~ 72`）、`nailoong_ore_small.json`（`count = 14`，`uniform` `Y = -64 ~ 128`）。
   - **生物群系注入**：新增 `world/ModWorldGeneration.java` 通过 `BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Feature.UNDERGROUND_ORES, ...)` 注入上述 3 个特征，并在 `Nailoong.java` 初始化。
+- **食物「黄桃」**（任务 4 批次 4A，已通过构建与 `runClient` 实测）：
+  - **物品与食物属性**：`nailoong:yellow_peach`（黄桃 / Yellow Peach，注册于 `ModItems.java`，加入专属栏 `nailoong_group` 与原版食物栏 `ItemGroups.FOOD_AND_DRINK`），配置 `FoodComponent`：恢复 4 点饥饿值、饱和度系数 `0.6f`、`.snack()`、`.alwaysEdible()`，食用后 100% 赋予 15 秒生命恢复 III（`300 ticks, amplifier=2`）、60 秒抗性提升 II（`1200 ticks, amplifier=1`）、120 秒伤害吸收 IV（`2400 ticks, amplifier=3`）。
+  - **贴图与模型**：由 `models/yellow_peach_src.jpg` 去白底并清除底部投影后导出为 256×256 透明 PNG（`textures/item/yellow_peach.png`），配 `models/item/yellow_peach.json` 及中英文翻译。
 
 ## 关键文件索引
 - **Java 源码（`src/main/java/com/yuqixiaodong/nailong/`）**：
@@ -41,9 +44,9 @@
   - `sounds.json`、`sounds/wow.ogg`、`sounds/nai_block_sound.ogg`、`sounds/en.ogg`
   - `blockstates/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`
   - `models/block/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`
-  - `models/item/`：`nailoong_block.json`、`nailoong_gem.json`、`nailoong_egg.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`
+  - `models/item/`：`nailoong_block.json`、`nailoong_gem.json`、`nailoong_egg.json`、`yellow_peach.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`
   - `textures/block/`：`nailoong_block.png`、`nailoong_ore.png`、`deepslate_nailoong_ore.png`
-  - `textures/item/`：`nailoong_gem.png`、`nailoong_egg.png`
+  - `textures/item/`：`nailoong_gem.png`、`nailoong_egg.png`、`yellow_peach.png`
   - `lang/zh_cn.json`、`lang/en_us.json`
 - **数据包（`src/main/resources/data/`）**：
   - `minecraft/tags/block/mineable/pickaxe.json`、`minecraft/tags/block/needs_iron_tool.json`
@@ -51,11 +54,13 @@
   - `nailoong/recipe/`：`nailoong_block.json`、`nailoong_gem_from_nailoong_block.json`、`nailoong_gem_from_smelting_nailoong_egg.json`、`nailoong_gem_from_blasting_nailoong_egg.json`、`nailoong_gem_from_smelting_nailoong_ore.json`、`nailoong_gem_from_blasting_nailoong_ore.json`、`nailoong_gem_from_smelting_deepslate_nailoong_ore.json`、`nailoong_gem_from_blasting_deepslate_nailoong_ore.json`
   - `nailoong/worldgen/configured_feature/`：`nailoong_ore.json`、`nailoong_ore_small.json`
   - `nailoong/worldgen/placed_feature/`：`nailoong_ore_upper.json`、`nailoong_ore_middle.json`、`nailoong_ore_small.json`
-- **建模与贴图源文件**：`models/nailoong_block.bbmodel`、`models/nailoong_block.png`、`models/nailoong_egg_src.jpg`
+- **建模与贴图源文件**：`models/nailoong_block.bbmodel`、`models/nailoong_block.png`、`models/nailoong_egg_src.jpg`、`models/yellow_peach_src.jpg`
 
 ## 当前待办（TODO）
 - [x] v1.1.0 任务 1：新增专属创造模式物品栏 `nailoong:nailoong_group` 并完成 `runClient` 实测。
 - [x] v1.1.0 任务 2：新增奶龙矿石、深板岩奶龙矿石、奶蛋 `nailoong_egg`、掉落表、烧炼配方与矿石视野音效 `en` 并完成 `runClient` 实测。
 - [x] v1.1.0 任务 3：实现主世界地下自然生成（仿原版铁矿三层结构：2 个 `configured_feature` + 3 个 `placed_feature` + `ModWorldGeneration.java`）并完成新建世界实测。
-- [ ] v1.1.0 任务 4（批次 4A）：新增食物「黄桃」（`nailoong:yellow_peach`）及贴图、模型与翻译。
+- [x] v1.1.0 任务 4（批次 4A）：新增食物「黄桃」（`nailoong:yellow_peach`）及强力药水增益、贴图、模型与翻译，并完成实测。
+- [ ] v1.1.0 任务 4（批次 4B）：新增可交互容器方块「奶龙尸块」（`nailoong:nailoong_chunks`）核心机制（右键弹出黄桃、5 次消耗、防刷掉落表、multipart 占位模型与工作台合成表）。
+- [ ] v1.1.0 任务 4（批次 4C）：制作「奶龙尸块」精细 3D 模型与贴图。
 - [ ] 将最新成品包放入 PCL2 实机测试并在版本完成后统一合并/推送至 GitHub。
