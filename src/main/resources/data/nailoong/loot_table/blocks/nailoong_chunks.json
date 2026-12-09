@@ -1,0 +1,125 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "conditions": [
+                {
+                  "block": "nailoong:nailoong_chunks",
+                  "condition": "minecraft:block_state_property",
+                  "properties": {
+                    "remaining": "5"
+                  }
+                },
+                {
+                  "condition": "minecraft:survives_explosion"
+                }
+              ],
+              "name": "nailoong:nailoong_chunks"
+            },
+            {
+              "type": "minecraft:item",
+              "conditions": [
+                {
+                  "block": "nailoong:nailoong_chunks",
+                  "condition": "minecraft:block_state_property",
+                  "properties": {
+                    "remaining": "4"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "add": false,
+                  "count": 4.0,
+                  "function": "minecraft:set_count"
+                },
+                {
+                  "function": "minecraft:explosion_decay"
+                }
+              ],
+              "name": "nailoong:yellow_peach"
+            },
+            {
+              "type": "minecraft:item",
+              "conditions": [
+                {
+                  "block": "nailoong:nailoong_chunks",
+                  "condition": "minecraft:block_state_property",
+                  "properties": {
+                    "remaining": "3"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "add": false,
+                  "count": 3.0,
+                  "function": "minecraft:set_count"
+                },
+                {
+                  "function": "minecraft:explosion_decay"
+                }
+              ],
+              "name": "nailoong:yellow_peach"
+            },
+            {
+              "type": "minecraft:item",
+              "conditions": [
+                {
+                  "block": "nailoong:nailoong_chunks",
+                  "condition": "minecraft:block_state_property",
+                  "properties": {
+                    "remaining": "2"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "add": false,
+                  "count": 2.0,
+                  "function": "minecraft:set_count"
+                },
+                {
+                  "function": "minecraft:explosion_decay"
+                }
+              ],
+              "name": "nailoong:yellow_peach"
+            },
+            {
+              "type": "minecraft:item",
+              "conditions": [
+                {
+                  "block": "nailoong:nailoong_chunks",
+                  "condition": "minecraft:block_state_property",
+                  "properties": {
+                    "remaining": "1"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "add": false,
+                  "count": 1.0,
+                  "function": "minecraft:set_count"
+                },
+                {
+                  "function": "minecraft:explosion_decay"
+                }
+              ],
+              "name": "nailoong:yellow_peach"
+            }
+          ]
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "nailoong:blocks/nailoong_chunks"
+}

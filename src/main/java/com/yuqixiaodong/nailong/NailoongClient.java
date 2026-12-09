@@ -52,6 +52,7 @@ public class NailoongClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.NAILOONG_BLOCK, RenderLayer.getCutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.NAILOONG_CHUNKS, RenderLayer.getCutout());
 		NailoongBlock.onClientPlacedCallback = () -> wasNailoongVisible = true;
 		NailoongOreBlock.onClientPlacedCallback = pos -> seenOrePositions.add(pos.toImmutable());
 		ClientTickEvents.END_CLIENT_TICK.register(NailoongClient::onEndClientTick);

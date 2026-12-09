@@ -54,6 +54,17 @@ public class ModBlocks {
 		)
 	);
 
+	public static final Block NAILOONG_CHUNKS = registerBlock(
+		"nailoong_chunks",
+		new NailoongChunksBlock(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.YELLOW)
+				.strength(0.6f)
+				.sounds(BlockSoundGroup.GLASS)
+				.nonOpaque()
+		)
+	);
+
 	private static Block registerBlock(String name, Block block) {
 		return registerBlock(name, block, b -> new BlockItem(b, new Item.Settings()));
 	}
@@ -77,6 +88,10 @@ public class ModBlocks {
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.NATURAL).register(entries -> {
 			entries.add(NAILOONG_ORE);
 			entries.add(DEEPSLATE_NAILOONG_ORE);
+		});
+
+		ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(entries -> {
+			entries.add(NAILOONG_CHUNKS);
 		});
 	}
 }
