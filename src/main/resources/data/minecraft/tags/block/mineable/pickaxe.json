@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "nailoong:nailoong_block"
+    "nailoong:nailoong_block",
+    "nailoong:nailoong_ore",
+    "nailoong:deepslate_nailoong_ore"
   ]
 }

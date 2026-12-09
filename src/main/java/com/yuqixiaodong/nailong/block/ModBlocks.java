@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.MapColor;
+import net.minecraft.block.enums.NoteBlockInstrument;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroups;
@@ -29,6 +30,41 @@ public class ModBlocks {
 		block -> new NailoongBlockItem(block, new Item.Settings())
 	);
 
+	public static final Block NAILOONG_ORE = registerBlock(
+		"nailoong_ore",
+		new NailoongOreBlock(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.STONE_GRAY)
+				.instrument(NoteBlockInstrument.BASEDRUM)
+				.strength(3.0f, 3.0f)
+				.requiresTool()
+				.sounds(BlockSoundGroup.STONE)
+		)
+	);
+
+	public static final Block DEEPSLATE_NAILOONG_ORE = registerBlock(
+		"deepslate_nailoong_ore",
+		new NailoongOreBlock(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.DEEPSLATE_GRAY)
+				.instrument(NoteBlockInstrument.BASEDRUM)
+				.strength(4.5f, 3.0f)
+				.requiresTool()
+				.sounds(BlockSoundGroup.DEEPSLATE)
+		)
+	);
+
+	public static final Block NAILOONG_CHUNKS = registerBlock(
+		"nailoong_chunks",
+		new NailoongChunksBlock(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.YELLOW)
+				.strength(0.6f)
+				.sounds(BlockSoundGroup.GLASS)
+				.nonOpaque()
+		)
+	);
+
 	private static Block registerBlock(String name, Block block) {
 		return registerBlock(name, block, b -> new BlockItem(b, new Item.Settings()));
 	}
@@ -47,6 +83,15 @@ public class ModBlocks {
 
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.BUILDING_BLOCKS).register(entries -> {
 			entries.add(NAILOONG_BLOCK);
+		});
+
+		ItemGroupEvents.modifyEntriesEvent(ItemGroups.NATURAL).register(entries -> {
+			entries.add(NAILOONG_ORE);
+			entries.add(DEEPSLATE_NAILOONG_ORE);
+		});
+
+		ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(entries -> {
+			entries.add(NAILOONG_CHUNKS);
 		});
 	}
 }

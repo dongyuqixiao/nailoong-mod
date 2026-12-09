@@ -1,6 +1,13 @@
 {
+  "itemgroup.nailoong.nailoong_group": "Nailoong Mod",
   "item.nailoong.nailoong_gem": "Nailoong Gem",
+  "item.nailoong.nailoong_egg": "Nai Egg",
+  "item.nailoong.yellow_peach": "Yellow Peach",
   "block.nailoong.nailoong_block": "Nai Block",
+  "block.nailoong.nailoong_ore": "Nailoong Ore",
+  "block.nailoong.deepslate_nailoong_ore": "Deepslate Nailoong Ore",
+  "block.nailoong.nailoong_chunks": "Nailoong Chunks",
   "sounds.nailoong.wow": "Nai Block: Wow",
-  "sounds.nailoong.nai_block_mining": "Mining Nai Block"
+  "sounds.nailoong.nai_block_mining": "Mining Nai Block",
+  "sounds.nailoong.en": "Nailoong Ore: En"
 }

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "N": {
+      "item": "nailoong:nailoong_block"
+    }
+  },
+  "pattern": [
+    "DID",
+    "GNG",
+    "GNG"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nailoong:nailoong_chunks"
+  }
+}
