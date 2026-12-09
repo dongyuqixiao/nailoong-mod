@@ -38,3 +38,14 @@ hs_err_*.log
 replay_*.log
 *.hprof
 *.jfr
+
+# project specific
+
+.agents/
+tools/
+paint_naiwa.py
+export_java_model.py
+capture_manifest.json
+audit_report*.json
+*_atlas_*.png
+naiwa_*.png
