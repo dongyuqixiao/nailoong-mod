@@ -28,8 +28,12 @@ public class NailoongChunksBlock extends HorizontalFacingBlock {
 	public static final IntProperty REMAINING = IntProperty.of("remaining", 1, 5);
 
 	private static final VoxelShape SHAPE = VoxelShapes.union(
-		Block.createCuboidShape(3.0, 0.0, 3.0, 13.0, 12.0, 13.0),
-		Block.createCuboidShape(4.0, 12.0, 4.0, 12.0, 14.0, 12.0)
+		Block.createCuboidShape(3.4, 0.0, 3.4, 12.6, 0.8, 12.6),
+		Block.createCuboidShape(2.6, 0.8, 2.6, 13.4, 2.3, 13.4),
+		Block.createCuboidShape(2.1, 2.3, 2.1, 13.9, 9.1, 13.9),
+		Block.createCuboidShape(2.8, 9.1, 2.8, 13.2, 10.5, 13.2),
+		Block.createCuboidShape(3.9, 10.5, 3.9, 12.1, 11.6, 12.1),
+		Block.createCuboidShape(3.6, 11.6, 3.6, 12.4, 13.0, 12.4)
 	);
 
 	public NailoongChunksBlock(Settings settings) {
