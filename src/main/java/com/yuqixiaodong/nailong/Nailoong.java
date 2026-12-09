@@ -4,6 +4,7 @@ import com.yuqixiaodong.nailong.block.ModBlocks;
 import com.yuqixiaodong.nailong.item.ModItemGroups;
 import com.yuqixiaodong.nailong.item.ModItems;
 import com.yuqixiaodong.nailong.sound.ModSounds;
+import com.yuqixiaodong.nailong.world.ModWorldGeneration;
 import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.util.Identifier;
@@ -29,6 +30,7 @@ public class Nailoong implements ModInitializer {
 		ModItems.registerModItems();
 		ModBlocks.registerModBlocks();
 		ModItemGroups.registerItemGroups();
+		ModWorldGeneration.generateModWorldGen();
 		LOGGER.info("Hello Fabric world!");
 	}
 
