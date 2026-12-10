@@ -22,6 +22,7 @@ public class ModItems {
 		.build();
 
 	public static final Item NAILOONG_GEM = registerItem("nailoong_gem", new Item(new Item.Settings()));
+	public static final Item RAW_NAILOONG_EGG = registerItem("raw_nailoong_egg", new Item(new Item.Settings()));
 	public static final Item NAILOONG_EGG = registerItem("nailoong_egg", new Item(new Item.Settings()));
 	public static final Item YELLOW_PEACH = registerItem("yellow_peach", new Item(new Item.Settings().food(YELLOW_PEACH_FOOD)));
 
@@ -34,6 +35,7 @@ public class ModItems {
 
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(entries -> {
 			entries.add(NAILOONG_GEM);
+			entries.add(RAW_NAILOONG_EGG);
 			entries.add(NAILOONG_EGG);
 		});
 

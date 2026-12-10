@@ -3,11 +3,11 @@
   "category": "misc",
   "cookingtime": 100,
   "experience": 1.0,
-  "group": "nailoong_gem",
+  "group": "nailoong_egg",
   "ingredient": {
-    "item": "nailoong:deepslate_nailoong_ore"
+    "item": "nailoong:nailoong_ore"
   },
   "result": {
-    "id": "nailoong:nailoong_gem"
+    "id": "nailoong:nailoong_egg"
   }
 }

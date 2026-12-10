@@ -58,3 +58,20 @@
 - **开工先读记忆**：新对话开始执行任何开发任务前，必须先读取根目录 `RULES.md` 与 `PROGRESS.md`。
 - **完成后同步进度**：每次完成新功能并构建通过后，必须同步更新 `PROGRESS.md` 的基线、文件索引与待办状态。
 - **按任务克制调用视觉检查**：纯代码编写或脚本任务禁止调用多余的 Blockbench 离屏截屏或视觉自检循环。
+
+## 工作区已安装的反重力 Skills
+
+本工作区 `.agents/skills/` 已安装以下本地 Skill，涉及相关任务时必须优先按其规范与工具链执行：
+
+### `minecraft-modeling-item`
+- **路径**：`.agents/skills/minecraft-modeling-item/`（入口：`SKILL.md`，脚本说明：`references/tools.md`）
+- **定位**：面向 Minecraft Java 版（`java_block`）物品与方块的 3D 建模、像素上色、UV 规划、低组件优化、外发光描边与离线结构审计（不用于通用实体骨骼动画或纯服务端开发）。
+- **常用离线命令（无需打开 Blockbench，依赖 Python 3.10+ / Pillow）**：
+  - **结构审计**（本项目 1.21.1 固定使用 `--profile java-legacy` 校验坐标、单轴 `0/±22.5/±45` 旋转、UV 与依赖）：
+    ```powershell
+    python .agents/skills/minecraft-modeling-item/scripts/audit_model.py <模型.bbmodel或Java模型.json> --profile java-legacy --assets-root src/main/resources/assets --output build/tmp/model_audit/<报告名>.json
+    ```
+  - **成本预算校验**：`python .agents/skills/minecraft-modeling-item/scripts/audit_cost.py <模型.bbmodel> --profile java-legacy --plan <预算.json> --output build/tmp/model_audit/<成本报告>.json`
+  - **纹理/描边/优化候选**：`texture_tools.py`、`outline_builder.py`、`optimize_model.py`（均只写独立候选，不直接覆盖源文件）。
+- **实时 Blockbench MCP 工具（可选）**：仅当桌面端 Blockbench 已启用 MCP（默认 `http://localhost:3000/bb-mcp`）且确需多视角视觉复核时，先用 `bb_doctor.py` 探测，再按需使用 `bb_snapshot.py` / `bb_capture.py`；纯离线生成与代码任务禁止无谓调用离屏截图循环。
+- **使用纪律**：审计与调试报告一律写入 `src/main/resources/assets` 之外（如 `build/tmp/model_audit/`），交付前同时对 `models/*.bbmodel` 与导出的正式 JSON 完成 `audit_model.py` 检查。
