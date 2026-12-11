@@ -74,7 +74,7 @@
 - **发布、文档与 CI 收尾**：`v1.2.0` 已打 Tag 并发布 GitHub Release（`d6fe27e`）；`README.md` 已重写为面向玩家的纯中文文档（`472c83a`）；`.github/workflows/build.yml` 已修正 JDK 21、接入 `gradle/actions/setup-gradle@v4` 缓存与 Google Maven Central 镜像绕开 429 限流并验证构建全绿（`286625b`）。
 
 ## 关键文件索引
-- **项目文档与 CI 配置**：`RULES.md`、`PROGRESS.md`、`README.md`、`.github/workflows/build.yml`
+- **项目文档与 CI 配置**：`RULES.md`、`PROGRESS.md`、`README.md`、`docs/v1.3.0_plan.md`、`.github/workflows/build.yml`
 - **Java 源码（`src/main/java/com/yuqixiaodong/nailong/`）**：
   - `Nailoong.java`（主入口）、`NailoongClient.java`（Cutout/Translucent 渲染、`EntityModelLayerRegistry` 与 `ArmorRenderer` 注册、`ItemTooltipCallback` 动态备注、奶块/宝石矿循环挖掘音与奶块/奶蛋矿/宝石矿三频道视野音效）
   - `attachment/AssimilationData.java`、`attachment/ModAttachments.java`（Fabric Data Attachment 持久化同化进度与诅咒栈）
@@ -124,7 +124,13 @@
 - [x] v1.2.0 批次 3：新增双变体稀有「奶龙宝石矿」（3D 晶莹琥珀雕像、独家开采锁、仿钻石三层自然生成、`wow_gem` 视野音效与奶块同款循环挖掘音），并完成双奶蛋矿满方块性能优化、128×128 正脸贴图替换与生成量下调约 30%，以及旧 3D 奶蛋矿石源工程无损归档至 `models/archive/`（已完成构建与 `runClient` 实测验收）。
 - [x] v1.2.0 批次 4A：新增二阶「奶龙宝石」全套 9 件中期装备、奶龙尸块锻造升级、客户端侧安全动态 Tooltip、穿齐激活与常驻/工具共鸣、「奶龙化」LIFO 诅咒系统、灵魂绑定 Mixin 及 `/nailoong_assimilation` OP 调试指令（已完成构建与 `runClient` 实测验收）。
 - [x] v1.2.0 批次 4B：基于 `models/奶龙宝石矿.jpg` 实现二阶奶龙宝石盔甲分部位 3D 琥珀晶体奶龙 `ArmorRenderer` 渲染、防穿模玩家肢体按槽位隐藏与第一人称晶体手臂（已完成构建与 `runClient` 实测验收）。
+- [ ] v1.3.0 批次 1：底层同化扩展（移除发光 7 选 1 诅咒池与老档兼容、`freezeTicks`、2.5 秒普攻 ICD、防逃课「奶气侵染」）、状态栏自定义效果「回归主的怀抱」流光循环动效与 6 件新物品（三阶抗同化药剂、奶龙宝石碎块、袭击触发饮品、让我们开赌吧）。
+- [ ] v1.3.0 批次 2：新增普通怪「奶娃」与精英怪「奶蛙」（建模、AI 行为、同化技能、掉落表、自然生成及同化处决死亡彩蛋）。
+- [ ] v1.3.0 批次 3：新增村庄持久化交易者「豆奶」、独立固定 5 级升级交易 UI 与「让我们开赌吧」概率免单开赌机制。
+- [ ] v1.3.0 批次 4：新增「豆奶袭击战」（独立世界级袭击管理器、专属 BossBar、3 波递进刷怪、豆奶热豆奶泼洒自保与存活奖励）。
+- [ ] v1.3.0 批次 5：新增战宠「奶狗」与复用 `models/archive/nailoong_ore.bbmodel` 的 3×3 奶块平台孵化蛋方块（升温孵化、黄桃驯服、奶凶护驾与奶蛙高亮标记）。
 
-## 远期灵感池（v1.3.0+，当前分支严禁提前实施）
-- 复用 `models/archive/nailoong_ore.bbmodel`（原 3D 奶蛋矿石模型）作为未来新生物的孵化道具模型。
-- 减时/延缓奶龙化的解药道具：计划作为未来新生物的掉落物，直接调用批次 4A 预留的 `NailoongAssimilationManager.reduceAssimilationTicks(...)` 接口回滚同化计时并按 LIFO 栈弹出对应负面效果。
+## 远期灵感池（v1.4.0+，当前分支严禁提前实施）
+- 说明：`v1.3.0` 完整设计蓝图、数值平衡与五批次开发拆分已转入 `docs/v1.3.0_plan.md`。
+- **v1.4.0（Sigma 试炼篇）**：新增小 Boss「猛奶-Sigma」与专属小型遗迹；豆奶 Lv.5 满级预留交易槽位解锁出售遗迹探险地图，前往遗迹通过仪式召唤。
+- **v1.5.0（终焉圣殿篇）**：新增最终大 Boss 与大型终局建筑；推出仿末影之眼的「奶龙之眼」投掷定位终局圣殿。
