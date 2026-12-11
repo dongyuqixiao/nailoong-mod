@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 1.0,
+  "group": "nailoong_egg",
+  "ingredient": {
+    "item": "nailoong:raw_nailoong_egg"
+  },
+  "result": {
+    "id": "nailoong:nailoong_egg"
+  }
+}

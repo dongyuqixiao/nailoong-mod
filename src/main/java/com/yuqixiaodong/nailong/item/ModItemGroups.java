@@ -25,11 +25,32 @@ public class ModItemGroups {
 			.displayName(Text.translatable("itemgroup.nailoong.nailoong_group"))
 			.entries((displayContext, entries) -> {
 				entries.add(ModItems.NAILOONG_GEM);
+				entries.add(ModItems.RAW_NAILOONG_EGG);
 				entries.add(ModItems.NAILOONG_EGG);
 				entries.add(ModItems.YELLOW_PEACH);
+				entries.add(ModItems.NAILOONG_EGG_SWORD);
+				entries.add(ModItems.NAILOONG_EGG_PICKAXE);
+				entries.add(ModItems.NAILOONG_EGG_AXE);
+				entries.add(ModItems.NAILOONG_EGG_SHOVEL);
+				entries.add(ModItems.NAILOONG_EGG_HOE);
+				entries.add(ModItems.NAILOONG_EGG_HELMET);
+				entries.add(ModItems.NAILOONG_EGG_CHESTPLATE);
+				entries.add(ModItems.NAILOONG_EGG_LEGGINGS);
+				entries.add(ModItems.NAILOONG_EGG_BOOTS);
+				entries.add(ModItems.NAILOONG_GEM_SWORD);
+				entries.add(ModItems.NAILOONG_GEM_PICKAXE);
+				entries.add(ModItems.NAILOONG_GEM_AXE);
+				entries.add(ModItems.NAILOONG_GEM_SHOVEL);
+				entries.add(ModItems.NAILOONG_GEM_HOE);
+				entries.add(ModItems.NAILOONG_GEM_HELMET);
+				entries.add(ModItems.NAILOONG_GEM_CHESTPLATE);
+				entries.add(ModItems.NAILOONG_GEM_LEGGINGS);
+				entries.add(ModItems.NAILOONG_GEM_BOOTS);
 				entries.add(ModBlocks.NAILOONG_BLOCK);
 				entries.add(ModBlocks.NAILOONG_ORE);
 				entries.add(ModBlocks.DEEPSLATE_NAILOONG_ORE);
+				entries.add(ModBlocks.NAILOONG_GEM_ORE);
+				entries.add(ModBlocks.DEEPSLATE_NAILOONG_GEM_ORE);
 				entries.add(ModBlocks.NAILOONG_CHUNKS);
 			})
 			.build()

@@ -10,6 +10,7 @@ public class ModSounds {
 	public static final SoundEvent WOW = registerSoundEvent("wow");
 	public static final SoundEvent NAI_BLOCK_MINING = registerSoundEvent("nai_block_mining");
 	public static final SoundEvent EN = registerSoundEvent("en");
+	public static final SoundEvent WOW_GEM = registerSoundEvent("wow_gem");
 
 	private static SoundEvent registerSoundEvent(String name) {
 		Identifier id = Nailoong.id(name);

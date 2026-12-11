@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": {
+      "item": "nailoong:nailoong_egg"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    "EE",
+    " S",
+    " S"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nailoong:nailoong_egg_hoe"
+  }
+}

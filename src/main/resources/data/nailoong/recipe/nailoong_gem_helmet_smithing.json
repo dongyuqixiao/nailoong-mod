@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": {
+    "item": "nailoong:nailoong_gem"
+  },
+  "base": {
+    "item": "nailoong:nailoong_egg_helmet"
+  },
+  "result": {
+    "count": 1,
+    "id": "nailoong:nailoong_gem_helmet"
+  },
+  "template": {
+    "item": "nailoong:nailoong_chunks"
+  }
+}

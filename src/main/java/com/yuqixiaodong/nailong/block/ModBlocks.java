@@ -36,7 +36,7 @@ public class ModBlocks {
 			AbstractBlock.Settings.create()
 				.mapColor(MapColor.STONE_GRAY)
 				.instrument(NoteBlockInstrument.BASEDRUM)
-				.strength(3.0f, 3.0f)
+				.strength(4.0f, 3.0f)
 				.requiresTool()
 				.sounds(BlockSoundGroup.STONE)
 		)
@@ -48,9 +48,35 @@ public class ModBlocks {
 			AbstractBlock.Settings.create()
 				.mapColor(MapColor.DEEPSLATE_GRAY)
 				.instrument(NoteBlockInstrument.BASEDRUM)
-				.strength(4.5f, 3.0f)
+				.strength(5.5f, 3.0f)
 				.requiresTool()
 				.sounds(BlockSoundGroup.DEEPSLATE)
+		)
+	);
+
+	public static final Block NAILOONG_GEM_ORE = registerBlock(
+		"nailoong_gem_ore",
+		new NailoongGemOreBlock(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.STONE_GRAY)
+				.instrument(NoteBlockInstrument.BASEDRUM)
+				.strength(5.0f, 6.0f)
+				.requiresTool()
+				.sounds(BlockSoundGroup.STONE)
+				.nonOpaque()
+		)
+	);
+
+	public static final Block DEEPSLATE_NAILOONG_GEM_ORE = registerBlock(
+		"deepslate_nailoong_gem_ore",
+		new NailoongGemOreBlock(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.DEEPSLATE_GRAY)
+				.instrument(NoteBlockInstrument.BASEDRUM)
+				.strength(6.5f, 6.0f)
+				.requiresTool()
+				.sounds(BlockSoundGroup.DEEPSLATE)
+				.nonOpaque()
 		)
 	);
 
@@ -88,6 +114,8 @@ public class ModBlocks {
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.NATURAL).register(entries -> {
 			entries.add(NAILOONG_ORE);
 			entries.add(DEEPSLATE_NAILOONG_ORE);
+			entries.add(NAILOONG_GEM_ORE);
+			entries.add(DEEPSLATE_NAILOONG_GEM_ORE);
 		});
 
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(entries -> {

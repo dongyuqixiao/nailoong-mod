@@ -4,7 +4,7 @@
 - **目标版本**：Minecraft `1.21.1` + Fabric API（PCL2 测试环境：Fabric Loader `0.20.1` + Fabric API `0.116.19`）+ Yarn `1.21.1+build.3` + Java `21`
 - **Mod ID / Java 包名**：`nailoong`（资源命名空间）/ `com.yuqixiaodong.nailong`（源码包路径）
 - **GitHub 仓库**：`https://github.com/dongyuqixiao/nailoong-mod.git`（`main` 分支）
-- **当前成品包**：`build/libs/nailoong-1.1.0.jar`
+- **当前成品包**：`build/libs/nailoong-1.2.0.jar`
 
 ## 已完成内容（v1.0.0 基线）
 - **物品**：`nailoong:nailoong_gem`（奶龙宝石 / Nailoong Gem，注册于 `ModItems.java`，已加入原版原材料创造栏）。
@@ -41,28 +41,72 @@
   - **精细 3D 模型与 256×256 贴图集**：基于 `models/nailoong_chunks_views.jpg` 制作的 112 元素、177 声明面、4 分组（`lid`、`glass_shell`、`peaches`、`front_label`）八角玻璃罐模型（源文件存档于 `models/nailoong_chunks.bbmodel` 与 `models/nailoong_chunks.png`，正式资产导出至 `assets/nailoong/models/block/nailoong_chunks.json` 与 `assets/nailoong/textures/block/nailoong_chunks.png`）；正面 3 段外凸贴合圆形标签与盖顶黑色 `乐:)` 采用硬边二值圆形裁剪（`alpha` 仅 `0/255`），玻璃外壁仅导出朝外面，内部多层金黄黄桃果肉与糖水核心严格内缩防 Z-fighting，并配置完整 `display` 变换与正常 `particle` 采样纹理。
   - **渲染层与精确碰撞箱**：`NailoongClient.java` 将 `ModBlocks.NAILOONG_CHUNKS` 渲染层升级为 `RenderLayer.getTranslucent()`；`NailoongChunksBlock.java` 更新为贴合底座、下弧、鼓肚、上肩、瓶颈与罐盖外轮廓的 6 段联合 `VoxelShape`。
 
+## 已完成内容（v1.2.0 基线，已正式发布：涵盖批次 1A / 1B / 1C / 2 / 3 / 4A / 4B）
+- **批次 1A：补录 Skills、资源与数据重构、矿石改名与硬度调整**（已完成构建与 `runClient` 实测验收）：
+  - **规范补录**：在 `RULES.md` 末尾新增 `## 工作区已安装的反重力 Skills` 章节，登记 `minecraft-modeling-item` 路径、定位与 1.21.1 离线审计命令。
+  - **新增物品「奶蛋原体」**：注册 `nailoong:raw_nailoong_egg`（奶蛋原体 / Raw Nai Egg），复制沿用原 `nailoong_gem.png` 贴图至 `textures/item/raw_nailoong_egg.png` 并配 `models/item/raw_nailoong_egg.json`，加入专属栏 `nailoong_group` 与原版原材料栏 `ItemGroups.INGREDIENTS`。
+  - **奶蛋接管原宝石合成与烧炼职责**：9 颗 `nailoong:nailoong_egg` ↔ 1 个 `nailoong:nailoong_block` 互转（`nailoong_block.json` 与 `nailoong_egg_from_nailoong_block.json`）；`raw_nailoong_egg` 与两种矿石的熔炉/高炉 6 份烧炼配方统一产出 `nailoong:nailoong_egg`；清理删除全部 7 份旧 `nailoong_gem_from_*` 配方防止冲突。
+  - **矿石改名、硬度调整与掉落表更新**：保持 `nailoong:nailoong_ore` 与 `nailoong:deepslate_nailoong_ore` ID 与铁镐级挖掘要求不变，中英文译名改为「普通奶蛋矿 / Nai Egg Ore」与「深板岩奶蛋矿 / Deepslate Nai Egg Ore」（同步更新 `sounds.nailoong.en` 字幕为「奶蛋矿：En / Nai Egg Ore: En」）；硬度调整为 `strength(4.0f, 3.0f)` 与 `strength(5.5f, 3.0f)`；掉落表非精准采集改为掉落 `1~2` 个 `nailoong:raw_nailoong_egg`（保留精准采集掉自身、时运与防爆衰减）。
+- **批次 1B：双奶蛋矿 3D 建模与渲染适配**（已完成构建与 `runClient` 实测验收）：
+  - **双变体 3D 模型与 64×64 硬边图集**：依据 `models/奶蛋矿.jpg`（B 方案，岩石基座 + 7 层略胖像素金蛋）制作普通奶蛋矿与深板岩奶蛋矿 15 元素、76 声明面模型（共用几何与 UV 布局、仅替换石头/深板岩基座象限），源文件存档于 `models/nailoong_ore.bbmodel`、`models/nailoong_ore.png`、`models/deepslate_nailoong_ore.bbmodel`、`models/deepslate_nailoong_ore.png`，正式资产导出至 `models/block/` 与 `textures/block/`（均显式配置 `gui_light: "side"`、`particle` 与完整 `display` 变换）；4 份 `audit_model.py --profile java-legacy` 静态审计全部零错误且 `dependencies_complete: true`。
+  - **渲染与碰撞箱适配**：`ModBlocks.java` 为两种矿石补加 `.nonOpaque()` 防止地下相邻岩壁面剔除透视；`NailoongClient.java` 注册 `RenderLayer.getCutout()`；`NailoongOreBlock.java` 新增贴合基座与蛋体轮廓且完全包覆中心 `(8,8,8)` 的 5 段组合 `VoxelShape`，保障 `en` 视野射线检测稳定命中。
+- **批次 1C：奶龙宝石 3D 立体物品建模与动态流光精修**（已完成构建与 `runClient` 实测验收）：
+  - **双层通透 3D 物品模型**：依据 `models/奶龙宝石.jpg` 将 `nailoong:nailoong_gem`（`models/item/nailoong_gem.json`）升级为 16 元素、71 声明面的独立 3D 立体物品模型（移除 `minecraft:item/generated` 父级）：最前排 2 个内发光不透明双晶核（`gem_core`，绕 `[8,8,8]` Z 轴旋转 `45°`，显式 `"shade": false`）+ 中间 9 个菲涅尔微透明外切面（`gem_body`，Z 轴 `45°`）+ 最后排 5 个不透明立体五官（`gem_face`，`0°` 眼眶/微凸翠绿虹膜/微笑薄片），显式配置 `"gui_light": "side"`、`texture_size: [128, 128]`、UV 精确 `÷ 8` 映射及完整 8 槽位 `display` 变换。
+  - **动态流光图集与存档**：正式贴图 `textures/item/nailoong_gem.png` 升级为 9 帧 `128×1152` 垂直动画长图，配套 `textures/item/nailoong_gem.png.mcmeta`（首帧静置 50 ticks、1~8 帧每帧 2 ticks 完成白金斜向流光掠过晶体切面，总周期 66 ticks 且全程避开五官）；单帧 `128×128` 源工程与贴图存档于 `models/nailoong_gem.bbmodel` 与 `models/nailoong_gem.png`；两份 `audit_model.py --profile java-legacy` 静态审计均零错误、`dependencies_complete: true` 且通过 `.mcmeta` 帧校验。
+- **批次 2：一阶「奶蛋」全套 9 件装备 + 奶龙尸块配方调整**（已完成构建与 `runClient` 实测验收）：
+  - **一阶装备与数值基线**：新增 `ModTags.java`、`ModToolMaterials.NAILOONG_EGG`（耐久 650、挖速 7.0f、伤害加成 2.5f、附魔 15、斧攻速 `-3.05f`）与 `ModArmorMaterials.NAILOONG_EGG`（防御 靴 2 / 腿 6 / 胸 7 / 头 2、韧性 1.0f、附魔 12、耐久倍率 22、铁甲穿戴音效）；修复材料均采用 `Suppliers.memoize` 延迟求值指向 `ModBlocks.NAILOONG_BLOCK`；`Nailoong.java` 确保 `ModArmorMaterials` 先于 `ModItems` 初始化；全部 9 件装备（5 工具 + 4 盔甲）收录至 `nailoong_group` 与原版 `TOOLS`/`COMBAT` 创造栏。
+  - **1.21.1 标签与合成配方**：新增独立方块黑名单标签 `nailoong:incorrect_for_nailoong_egg_tool`（仅 `#minecraft:needs_diamond_tool`，为批次 3 隔离宝石矿开采预留）、10 份原版物品附魔与纹饰标签（`swords`/`pickaxes`/`axes`/`shovels`/`hoes`/`head_armor`/`chest_armor`/`leg_armor`/`foot_armor`/`trimmable_armor`，均显式 `"replace": false`）以及 9 份有序工作台配方（胸甲/护腿/镐指定格位使用 `nailoong:nailoong_block`）；同步将 `recipe/nailoong_chunks.json` 顶行正中原料由铁锭替换为 `nailoong:nailoong_gem`。
+  - **模型、贴图与译名**：配齐 9 份物品模型（5 `item/handheld` + 4 `item/generated`）、9 张 16×16 暖金像素图标、2 张 64×32 标准盔甲穿戴层贴图（`textures/models/armor/nailoong_egg_layer_1/2.png`）与双语译名。
+- **批次 3：稀有「奶龙宝石矿」双变体 + 晶莹 3D 雕像 + 独家开采锁 + 奶蛋矿满方块性能优化**（已完成构建与 `runClient` 实测验收）：
+  - **双宝石矿方块与晶莹 3D 模型**：新增 `nailoong:nailoong_gem_ore`（奶龙宝石矿 / Nai Gem Ore，`strength(5.0f, 6.0f)`）与 `nailoong:deepslate_nailoong_gem_ore`（深板岩奶龙宝石矿 / Deepslate Nai Gem Ore，`strength(6.5f, 6.0f)`），注册至专属栏 `nailoong_group` 与 `ItemGroups.NATURAL`；`NailoongGemOreBlock` 继承 `HorizontalFacingBlock` 并实现 `getCodec()` 及 5 段包覆 `(8,8,8)` 四向旋转 `VoxelShape`。依据 `models/奶龙宝石矿.jpg` 制作 33 元素、169 声明面的 3D 琥珀晶体奶龙雕像（源文件存档于 `models/nailoong_gem_ore.{bbmodel,png}` 与 `models/deepslate_nailoong_gem_ore.{bbmodel,png}`，注册 `RenderLayer.getTranslucent()`；按 `rock_base` → `"shade": false` 内发光晶核/欧泊肚皮 → 剔除内部贴合面的菲涅尔微透明 `amber_shell` → 不透明五官与爪趾顺序导出，`rock_bottom` 补齐 `"cullface": "down"`，`audit_model.py --profile java-legacy` 全 4 份零报错）。
+  - **独家开采锁、掉落表与仿钻石自然生成**：新增方块标签 `nailoong:needs_nailoong_egg_tool` 追加进全部 6 档原版 `incorrect_for_{wooden,stone,iron,gold,diamond,netherite}_tool`（均显式 `"replace": false`，严禁加入 `needs_diamond_tool`）并收录进 `mineable/pickaxe.json`，实现仅奶蛋镐（及后续二阶宝石镐）可挖掘；掉落表精准采集掉自身，普通挖掘基础掉落 `1~2` 个 `nailoong:nailoong_gem` 并支持 `fortune` 与 `explosion_decay`。新增仿 1.21.1 钻石稀有度三层地下自然生成（`nailoong_gem_ore_{small,buried,large}`，`trapezoid` `above_bottom: -80..80`，仅替换 `stone_ore_replaceables` 与 `deepslate_ore_replaceables`，不顶掉原版钻石）。
+  - **宝石视野音效与奶块挖掘音效复用**：`wow!.ogg` 无损重命名为单声道 `wow_gem.ogg` 并注册 `ModSounds.WOW_GEM` 与双语字幕；`NailoongClient.java` 扩展第 3 条独立视野频道（`seenGemOrePositions`、900 ticks / 45 秒冷却、同矿脉去重、切世界/退服清空与放置回调防误触），并在 `getBreakingNailoongBlockPos` 接入双宝石矿复用 `ModSounds.NAI_BLOCK_MINING` 循环挖掘音效。
+  - **实测性能与视觉调整**：双奶蛋矿恢复标准不透明满方块（移除 `ModBlocks` 中的 `.nonOpaque()`、`NailoongClient` 中的 `Cutout` 注册及自定义 `VoxelShape`，保留放置回调与 `en` 视野音效，根治旁观透视与区块渲染卡顿）；模型恢复 `minecraft:block/cube_all`，贴图替换为基于 `models/奶蛋矿（2）.jpg` 居中 `1:1` 裁剪 LANCZOS 缩放的 `128×128` 全不透明奶龙正脸图（深板岩版压暗约 10% 并叠加 5px 暗灰硬边边框）；原 3D 奶蛋矿石源工程无损归档至 `models/archive/nailoong_ore.{bbmodel,png}`（移除旧 `deepslate_nailoong_ore.{bbmodel,png}`）；双奶蛋矿世界生成整体下调约 30%（`upper` `count` `90→72`、`middle` `13→10`、`small` `14→10`，`nailoong_ore` `size` `9→8`，且 `nailoong_ore` 与 `nailoong_ore_small` 均设 `discard_chance_on_air_exposure: 0.2`）。
+- **批次 4A：二阶「奶龙宝石」全套 9 件中期装备、锻造升级、套装共鸣与「奶龙化」完整机制**（已完成构建与 `runClient` 实测验收）：
+  - **二阶装备与锻造升级**：新增 `ModToolMaterials.NAILOONG_GEM`（耐久 `1800`、挖速 `8.5f`、伤害加成 `3.5f`、附魔值 `14`、空黑名单 `nailoong:incorrect_for_nailoong_gem_tool` 可挖黑曜石与双宝石矿）与 `ModArmorMaterials.NAILOONG_GEM`（防御 靴 3 / 腿 6 / 胸 8 / 头 3 总计 20、韧性 `2.5f`、击退抗性 `0.05f`、附魔值 `15`、耐久倍率 `35`、钻石甲音效、修复材料 `nailoong:nailoong_gem`、过渡层 `Nailoong.id("nailoong_gem")`）；注册 9 件装备（剑 `7.5/1.6`、镐 `5.5/1.2`、斧 `9.5/1.0`、锹 `6.0/1.0`、锄 `1.0/4.0` 与 4 件盔甲），归入 `nailoong_group` 与原版 `TOOLS`/`COMBAT`；补齐 9 份 `minecraft:smithing_transform` 锻造配方（`nailoong:nailoong_chunks` 模板 + `nailoong_egg_*` 基底 + `nailoong:nailoong_gem` 材料，`result.id` 格式）、10 份原版物品附魔/纹饰标签（`replace: false`）、9 张 16×16 晶耀图标与 2 张 64×32 过渡穿戴层贴图。
+  - **动态 Tooltip、激活与工具共鸣**：`NailoongClient.java` 侧安全注册 `ItemTooltipCallback.EVENT` 按本地玩家穿齐状态实时切换 4 盔甲与 5 工具双语备注；服务端穿齐 4 件激活自动附加 `minecraft:binding_curse`（动态注册表安全读取）与 `DataComponentTypes.UNBREAKABLE`，持续赋予常驻 4 Buff（夜视 `>= 320 ticks` 防闪烁、抗性提升 II、抗火、速度 I）及 5 工具主手共鸣（剑→力量 I、镐/斧/锹→急迫 I、锄→饱和 I 切走约 1 秒自然消退）。
+  - **「奶龙化」LIFO 诅咒系统、灵魂绑定与 OP 调试指令**：基于 Fabric Data Attachment（`ModAttachments.java` / `AssimilationData.java`）持久化 `assimilationTicks`、`curseStack` 与 `assimilatedDeath`；`NailoongAssimilationManager.java` 通过 `canAdvanceAssimilation` 仅在生存/冒险存活且穿齐 4 件时累加计时，每满 5 分钟（`6000 ticks`）从 8 选 1 负面池随机压栈 1 项并推送渐进式 ActionBar 提示，独立于着甲每 tick 维持 `curseStack` 抗牛奶（`POISON` `<= 24 ticks` 续至 `200 ticks` 防停摆，`NAUSEA`/`DARKNESS` `<= 100 ticks` 续至 `260 ticks` 防闪烁），预留 `reduceAssimilationTicks` LIFO 回滚接口；新增 `PlayerEntityMixin.java`（挂载至 `nailoong.mixins.json`）配合 `ServerPlayerEvents.COPY_FROM` 实现常规死亡灵魂绑定 4 件宝石盔甲不掉落且保留负面栈防逃课；累计 25 分钟（第 5 层）触发 `nailoong:nailoong_assimilation`（全 4 份 `bypasses_*` 标签 `replace: false`）处决 + `NAI_BLOCK_MINING` 大笑音效 + 剥离 `binding_curse`（`keepInventory` 下退回背包防重绑死循环），精准显示 `你被奶龙同化了。 / You have been assimilated by Nailoong.` 并于复活清空状态；新增 OP 调试指令 `/nailoong_assimilation status|add|reduce|reset`。
+- **批次 4B：二阶奶龙宝石盔甲分部位 3D 琥珀晶体奶龙渲染与第一人称晶体手臂**（已完成构建与 `runClient` 实测验收）：
+  - **分部位 3D 晶体模型**：新增 `client/model/NaiGemArmorModel.java`（`256×256` UV 空间），依据 `models/奶龙宝石矿.jpg` 三视图整体塑形约 31.5 单位高的胖梨形晶体奶龙并切片至 4 个盔甲槽位：圆润水滴锥形头（`HEAD`，含微斜椭圆翡翠宝石眼与极细平滑单弧线微笑 `‿`）、大面积凸起珠光乳白欧泊肚皮与溜肩弯曲护腹双臂（`CHEST`，并独立配置不带外移偏移的居中第一人称手臂 `fp_right_arm_*` / `fp_left_arm_*`）、短小圆锥尾与明显外分短粗小腿（`LEGS`）及外八三趾深焦糖蹼爪脚掌（`FEET`）。
+  - **双 Pass 晶体渲染器**：新增 `client/render/NaiGemArmorRenderer.java`（并在 `NailoongClient.java` 注册 `EntityModelLayerRegistry` 与 `ArmorRenderer`），首次渲染惰性烘焙模型；`render` 与 `renderFirstPersonArm` 均严格采用单Pass顺序获取 `VertexConsumer`（先 `EntityCutoutNoCull` 内层后 `EntityTranslucentCull` 外壳），彻底规避原版 `BufferBuilder` fallback 冲突；内层隔离附魔紫光且发光金晶核全亮、欧泊肚皮经 `boostOpalLight` 最低亮度抬升防阴影发灰，外壳统一承载 `ItemRenderer.getArmorGlintConsumer` 附魔流光。
+  - **防穿模隐藏与第一人称晶体爪**：新增客户端 Mixin `mixin/PlayerEntityRendererMixin.java`（挂载于 `nailoong.mixins.json` 的 `"client"` 数组），按穿戴槽位精确隐藏玩家对应肢体与外层皮肤，单穿护腿或靴子时保留原版腿脚防悬空断节（仅同时穿腿与靴时隐藏原版双腿）；穿戴奶龙宝石胸甲时在 `renderArm` 替换第一人称空手手臂为晶体奶龙爪（保留附魔光效判定）。
+  - **`256×256` 高清双分离贴图**：新增 `textures/models/armor/nailoong_gem_armor_inner.png`（不透明晶核/珠光欧泊/深焦糖爪脚 + `0/255` 二值裁切翡翠双眼与微笑）与 `nailoong_gem_armor_shell.png`（蜂蜜金与暖琥珀菱形多切面晶体外壳，`alpha ≈ 174..222`），彻底消除 mipmap 渗色与矩形深棕横纹。
+
 ## 关键文件索引
 - **Java 源码（`src/main/java/com/yuqixiaodong/nailong/`）**：
-  - `Nailoong.java`（主入口）、`NailoongClient.java`（Cutout/Translucent 渲染、挖掘循环音与奶块/矿石双目标视野音效）
-  - `item/ModItems.java`、`item/ModItemGroups.java`、`item/NailoongBlockItem.java`
-  - `block/ModBlocks.java`、`block/NailoongBlock.java`、`block/NailoongOreBlock.java`、`block/NailoongChunksBlock.java`
+  - `Nailoong.java`（主入口）、`NailoongClient.java`（Cutout/Translucent 渲染、`EntityModelLayerRegistry` 与 `ArmorRenderer` 注册、`ItemTooltipCallback` 动态备注、奶块/宝石矿循环挖掘音与奶块/奶蛋矿/宝石矿三频道视野音效）
+  - `attachment/AssimilationData.java`、`attachment/ModAttachments.java`（Fabric Data Attachment 持久化同化进度与诅咒栈）
+  - `assimilation/NailoongAssimilationManager.java`（套装激活、常驻/工具共鸣、5 阶段 LIFO 诅咒、抗牛奶、减时接口、灵魂绑定移交与同化处决）
+  - `command/NailoongAssimilationCommand.java`（OP 调试指令 `/nailoong_assimilation`）
+  - `client/model/NaiGemArmorModel.java`（二阶奶龙宝石盔甲 3D 分部位几何模型）、`client/render/NaiGemArmorRenderer.java`（双 Pass 晶体渲染器与第一人称晶体手臂绘制）
+  - `mixin/ExampleMixin.java`、`mixin/PlayerEntityMixin.java`（常规死亡护甲灵魂绑定免掉落）、`mixin/PlayerEntityRendererMixin.java`（客户端按槽位隐藏原版肢体与第一人称晶体手臂替换）
+  - `item/ModItems.java`、`item/ModItemGroups.java`、`item/ModToolMaterials.java`、`item/ModArmorMaterials.java`、`item/NailoongBlockItem.java`
+  - `block/ModBlocks.java`、`block/NailoongBlock.java`、`block/NailoongOreBlock.java`、`block/NailoongGemOreBlock.java`、`block/NailoongChunksBlock.java`
   - `sound/ModSounds.java`、`client/sound/NailoongMiningSoundInstance.java`
+  - `util/ModTags.java`
   - `world/ModWorldGeneration.java`
-- **客户端资产（`src/main/resources/assets/nailoong/`）**：
-  - `sounds.json`、`sounds/wow.ogg`、`sounds/nai_block_sound.ogg`、`sounds/en.ogg`
-  - `blockstates/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_chunks.json`
-  - `models/block/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_chunks.json`
-  - `models/item/`：`nailoong_block.json`、`nailoong_gem.json`、`nailoong_egg.json`、`yellow_peach.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_chunks.json`
-  - `textures/block/`：`nailoong_block.png`、`nailoong_ore.png`、`deepslate_nailoong_ore.png`、`nailoong_chunks.png`
-  - `textures/item/`：`nailoong_gem.png`、`nailoong_egg.png`、`yellow_peach.png`
-  - `lang/zh_cn.json`、`lang/en_us.json`
+- **客户端与 Mixin 配置（`src/main/resources/`）**：
+  - `fabric.mod.json`、`nailoong.mixins.json`
+  - `assets/nailoong/`：
+    - `sounds.json`、`sounds/wow.ogg`、`sounds/nai_block_sound.ogg`、`sounds/en.ogg`、`sounds/wow_gem.ogg`
+    - `blockstates/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`
+    - `models/block/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`
+    - `models/item/`：`nailoong_block.json`、`nailoong_gem.json`、`raw_nailoong_egg.json`、`nailoong_egg.json`、`yellow_peach.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.json`
+    - `textures/block/`：`nailoong_block.png`、`nailoong_ore.png`、`deepslate_nailoong_ore.png`、`nailoong_gem_ore.png`、`deepslate_nailoong_gem_ore.png`、`nailoong_chunks.png`
+    - `textures/item/`：`nailoong_gem.png`、`nailoong_gem.png.mcmeta`、`raw_nailoong_egg.png`、`nailoong_egg.png`、`yellow_peach.png`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.png`
+    - `textures/models/armor/`：`nailoong_egg_layer_{1,2}.png`、`nailoong_gem_layer_{1,2}.png`、`nailoong_gem_armor_{inner,shell}.png`
+    - `lang/zh_cn.json`、`lang/en_us.json`
 - **数据包（`src/main/resources/data/`）**：
-  - `minecraft/tags/block/mineable/pickaxe.json`、`minecraft/tags/block/needs_iron_tool.json`
-  - `nailoong/loot_table/blocks/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_chunks.json`
-  - `nailoong/recipe/`：`nailoong_block.json`、`nailoong_gem_from_nailoong_block.json`、`nailoong_chunks.json`、`nailoong_gem_from_smelting_nailoong_egg.json`、`nailoong_gem_from_blasting_nailoong_egg.json`、`nailoong_gem_from_smelting_nailoong_ore.json`、`nailoong_gem_from_blasting_nailoong_ore.json`、`nailoong_gem_from_smelting_deepslate_nailoong_ore.json`、`nailoong_gem_from_blasting_deepslate_nailoong_ore.json`
-  - `nailoong/worldgen/configured_feature/`：`nailoong_ore.json`、`nailoong_ore_small.json`
-  - `nailoong/worldgen/placed_feature/`：`nailoong_ore_upper.json`、`nailoong_ore_middle.json`、`nailoong_ore_small.json`
-- **建模与贴图源文件**：`models/nailoong_block.bbmodel`、`models/nailoong_block.png`、`models/nailoong_egg_src.jpg`、`models/yellow_peach_src.jpg`、`models/nailoong_chunks_views.jpg`、`models/nailoong_chunks.bbmodel`、`models/nailoong_chunks.png`
+  - `minecraft/tags/block/mineable/pickaxe.json`、`minecraft/tags/block/needs_iron_tool.json`、`minecraft/tags/block/incorrect_for_{wooden,stone,iron,gold,diamond,netherite}_tool.json`
+  - `minecraft/tags/damage_type/bypasses_{armor,resistance,invulnerability,effects}.json`
+  - `minecraft/tags/item/`：`swords.json`、`pickaxes.json`、`axes.json`、`shovels.json`、`hoes.json`、`head_armor.json`、`chest_armor.json`、`leg_armor.json`、`foot_armor.json`、`trimmable_armor.json`
+  - `nailoong/damage_type/nailoong_assimilation.json`
+  - `nailoong/tags/block/`：`incorrect_for_nailoong_egg_tool.json`、`incorrect_for_nailoong_gem_tool.json`、`needs_nailoong_egg_tool.json`
+  - `nailoong/loot_table/blocks/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`
+  - `nailoong/recipe/`：`nailoong_block.json`、`nailoong_egg_from_nailoong_block.json`、`nailoong_chunks.json`、`nailoong_egg_from_smelting_raw_nailoong_egg.json`、`nailoong_egg_from_blasting_raw_nailoong_egg.json`、`nailoong_egg_from_smelting_nailoong_ore.json`、`nailoong_egg_from_blasting_nailoong_ore.json`、`nailoong_egg_from_smelting_deepslate_nailoong_ore.json`、`nailoong_egg_from_blasting_deepslate_nailoong_ore.json`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.json` / `*_smithing.json`
+  - `nailoong/worldgen/configured_feature/`：`nailoong_ore.json`、`nailoong_ore_small.json`、`nailoong_gem_ore_{small,buried,large}.json`
+  - `nailoong/worldgen/placed_feature/`：`nailoong_ore_upper.json`、`nailoong_ore_middle.json`、`nailoong_ore_small.json`、`nailoong_gem_ore_{small,buried,large}.json`
+- **建模与贴图源文件**：`models/nailoong_block.bbmodel`、`models/nailoong_block.png`、`models/nailoong_egg_src.jpg`、`models/yellow_peach_src.jpg`、`models/nailoong_chunks_views.jpg`、`models/nailoong_chunks.bbmodel`、`models/nailoong_chunks.png`、`models/奶蛋矿.jpg`、`models/奶蛋矿（2）.jpg`、`models/奶龙宝石.jpg`、`models/奶龙宝石矿.jpg`、`models/nailoong_gem.bbmodel`、`models/nailoong_gem.png`、`models/nailoong_gem_ore.bbmodel`、`models/nailoong_gem_ore.png`、`models/deepslate_nailoong_gem_ore.bbmodel`、`models/deepslate_nailoong_gem_ore.png`、`models/archive/nailoong_ore.bbmodel`、`models/archive/nailoong_ore.png`
 
 ## 当前待办（TODO）
 - [x] v1.1.0 任务 1：新增专属创造模式物品栏 `nailoong:nailoong_group` 并完成 `runClient` 实测。
@@ -71,3 +115,14 @@
 - [x] v1.1.0 任务 4（批次 4A）：新增食物「黄桃」（`nailoong:yellow_peach`）及强力药水增益、贴图、模型与翻译，并完成实测。
 - [x] v1.1.0 任务 4（批次 4B）：新增可交互容器方块「奶龙尸块」（`nailoong:nailoong_chunks`）核心机制（右键弹出黄桃、5 次消耗、防刷掉落表、multipart 占位模型与工作台合成表）。
 - [x] 任务 4 批次 4C：依据 `models/nailoong_chunks_views.jpg` 制作奶龙尸块 3D 玻璃罐模型与 Translucent 半透明渲染，升级 `v1.1.0` 并合并回 `main`（已完成构建与 `runClient` 实测）。
+- [x] v1.2.0 批次 1A：补录 Skills 章节、新增奶蛋原体、奶蛋接管奶块互转与烧炼、矿石改名及硬度与掉落表调整（已完成构建与 `runClient` 实测验收）。
+- [x] v1.2.0 批次 1B：依据 `models/奶蛋矿.jpg` 为双奶蛋矿制作 3D 模型、`.nonOpaque()` + Cutout 渲染与组合 `VoxelShape`（已完成构建与 `runClient` 实测验收）。
+- [x] v1.2.0 批次 1C：依据 `models/奶龙宝石.jpg` 将 `nailoong_gem` 升级为带 `gui_light: "side"` 与全槽位 `display` 的 3D 立体物品模型（已完成双层晶核/微透明切面/9 帧动态流光精修、静态审计与 `runClient` 实测验收）。
+- [x] v1.2.0 批次 2：新增一阶「奶蛋」全套 9 件装备（工具/盔甲材质、标签、配方、16×16 图标与 64×32 穿戴贴图）并调整奶龙尸块配方（已完成构建与 `runClient` 实测验收）。
+- [x] v1.2.0 批次 3：新增双变体稀有「奶龙宝石矿」（3D 晶莹琥珀雕像、独家开采锁、仿钻石三层自然生成、`wow_gem` 视野音效与奶块同款循环挖掘音），并完成双奶蛋矿满方块性能优化、128×128 正脸贴图替换与生成量下调约 30%，以及旧 3D 奶蛋矿石源工程无损归档至 `models/archive/`（已完成构建与 `runClient` 实测验收）。
+- [x] v1.2.0 批次 4A：新增二阶「奶龙宝石」全套 9 件中期装备、奶龙尸块锻造升级、客户端侧安全动态 Tooltip、穿齐激活与常驻/工具共鸣、「奶龙化」LIFO 诅咒系统、灵魂绑定 Mixin 及 `/nailoong_assimilation` OP 调试指令（已完成构建与 `runClient` 实测验收）。
+- [x] v1.2.0 批次 4B：基于 `models/奶龙宝石矿.jpg` 实现二阶奶龙宝石盔甲分部位 3D 琥珀晶体奶龙 `ArmorRenderer` 渲染、防穿模玩家肢体按槽位隐藏与第一人称晶体手臂（已完成构建与 `runClient` 实测验收）。
+
+## 远期灵感池（v1.3.0+，当前分支严禁提前实施）
+- 复用 `models/archive/nailoong_ore.bbmodel`（原 3D 奶蛋矿石模型）作为未来新生物的孵化道具模型。
+- 减时/延缓奶龙化的解药道具：计划作为未来新生物的掉落物，直接调用批次 4A 预留的 `NailoongAssimilationManager.reduceAssimilationTicks(...)` 接口回滚同化计时并按 LIFO 栈弹出对应负面效果。
