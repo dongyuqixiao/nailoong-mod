@@ -39,6 +39,7 @@ public class ModBlocks {
 				.strength(4.0f, 3.0f)
 				.requiresTool()
 				.sounds(BlockSoundGroup.STONE)
+				.nonOpaque()
 		)
 	);
 
@@ -51,6 +52,7 @@ public class ModBlocks {
 				.strength(5.5f, 3.0f)
 				.requiresTool()
 				.sounds(BlockSoundGroup.DEEPSLATE)
+				.nonOpaque()
 		)
 	);
 

@@ -47,6 +47,9 @@
   - **新增物品「奶蛋原体」**：注册 `nailoong:raw_nailoong_egg`（奶蛋原体 / Raw Nai Egg），复制沿用原 `nailoong_gem.png` 贴图至 `textures/item/raw_nailoong_egg.png` 并配 `models/item/raw_nailoong_egg.json`，加入专属栏 `nailoong_group` 与原版原材料栏 `ItemGroups.INGREDIENTS`。
   - **奶蛋接管原宝石合成与烧炼职责**：9 颗 `nailoong:nailoong_egg` ↔ 1 个 `nailoong:nailoong_block` 互转（`nailoong_block.json` 与 `nailoong_egg_from_nailoong_block.json`）；`raw_nailoong_egg` 与两种矿石的熔炉/高炉 6 份烧炼配方统一产出 `nailoong:nailoong_egg`；清理删除全部 7 份旧 `nailoong_gem_from_*` 配方防止冲突。
   - **矿石改名、硬度调整与掉落表更新**：保持 `nailoong:nailoong_ore` 与 `nailoong:deepslate_nailoong_ore` ID 与铁镐级挖掘要求不变，中英文译名改为「普通奶蛋矿 / Nai Egg Ore」与「深板岩奶蛋矿 / Deepslate Nai Egg Ore」（同步更新 `sounds.nailoong.en` 字幕为「奶蛋矿：En / Nai Egg Ore: En」）；硬度调整为 `strength(4.0f, 3.0f)` 与 `strength(5.5f, 3.0f)`；掉落表非精准采集改为掉落 `1~2` 个 `nailoong:raw_nailoong_egg`（保留精准采集掉自身、时运与防爆衰减）。
+- **批次 1B：双奶蛋矿 3D 建模与渲染适配**（已完成构建与 `runClient` 实测验收）：
+  - **双变体 3D 模型与 64×64 硬边图集**：依据 `models/奶蛋矿.jpg`（B 方案，岩石基座 + 7 层略胖像素金蛋）制作普通奶蛋矿与深板岩奶蛋矿 15 元素、76 声明面模型（共用几何与 UV 布局、仅替换石头/深板岩基座象限），源文件存档于 `models/nailoong_ore.bbmodel`、`models/nailoong_ore.png`、`models/deepslate_nailoong_ore.bbmodel`、`models/deepslate_nailoong_ore.png`，正式资产导出至 `models/block/` 与 `textures/block/`（均显式配置 `gui_light: "side"`、`particle` 与完整 `display` 变换）；4 份 `audit_model.py --profile java-legacy` 静态审计全部零错误且 `dependencies_complete: true`。
+  - **渲染与碰撞箱适配**：`ModBlocks.java` 为两种矿石补加 `.nonOpaque()` 防止地下相邻岩壁面剔除透视；`NailoongClient.java` 注册 `RenderLayer.getCutout()`；`NailoongOreBlock.java` 新增贴合基座与蛋体轮廓且完全包覆中心 `(8,8,8)` 的 5 段组合 `VoxelShape`，保障 `en` 视野射线检测稳定命中。
 
 ## 关键文件索引
 - **Java 源码（`src/main/java/com/yuqixiaodong/nailong/`）**：
@@ -69,7 +72,7 @@
   - `nailoong/recipe/`：`nailoong_block.json`、`nailoong_egg_from_nailoong_block.json`、`nailoong_chunks.json`、`nailoong_egg_from_smelting_raw_nailoong_egg.json`、`nailoong_egg_from_blasting_raw_nailoong_egg.json`、`nailoong_egg_from_smelting_nailoong_ore.json`、`nailoong_egg_from_blasting_nailoong_ore.json`、`nailoong_egg_from_smelting_deepslate_nailoong_ore.json`、`nailoong_egg_from_blasting_deepslate_nailoong_ore.json`
   - `nailoong/worldgen/configured_feature/`：`nailoong_ore.json`、`nailoong_ore_small.json`
   - `nailoong/worldgen/placed_feature/`：`nailoong_ore_upper.json`、`nailoong_ore_middle.json`、`nailoong_ore_small.json`
-- **建模与贴图源文件**：`models/nailoong_block.bbmodel`、`models/nailoong_block.png`、`models/nailoong_egg_src.jpg`、`models/yellow_peach_src.jpg`、`models/nailoong_chunks_views.jpg`、`models/nailoong_chunks.bbmodel`、`models/nailoong_chunks.png`、`models/奶蛋矿.jpg`、`models/奶龙宝石.jpg`
+- **建模与贴图源文件**：`models/nailoong_block.bbmodel`、`models/nailoong_block.png`、`models/nailoong_egg_src.jpg`、`models/yellow_peach_src.jpg`、`models/nailoong_chunks_views.jpg`、`models/nailoong_chunks.bbmodel`、`models/nailoong_chunks.png`、`models/奶蛋矿.jpg`、`models/奶龙宝石.jpg`、`models/nailoong_ore.bbmodel`、`models/nailoong_ore.png`、`models/deepslate_nailoong_ore.bbmodel`、`models/deepslate_nailoong_ore.png`
 
 ## 当前待办（TODO）
 - [x] v1.1.0 任务 1：新增专属创造模式物品栏 `nailoong:nailoong_group` 并完成 `runClient` 实测。
@@ -79,5 +82,5 @@
 - [x] v1.1.0 任务 4（批次 4B）：新增可交互容器方块「奶龙尸块」（`nailoong:nailoong_chunks`）核心机制（右键弹出黄桃、5 次消耗、防刷掉落表、multipart 占位模型与工作台合成表）。
 - [x] 任务 4 批次 4C：依据 `models/nailoong_chunks_views.jpg` 制作奶龙尸块 3D 玻璃罐模型与 Translucent 半透明渲染，升级 `v1.1.0` 并合并回 `main`（已完成构建与 `runClient` 实测）。
 - [x] v1.2.0 批次 1A：补录 Skills 章节、新增奶蛋原体、奶蛋接管奶块互转与烧炼、矿石改名及硬度与掉落表调整（已完成构建与 `runClient` 实测验收）。
-- [ ] v1.2.0 批次 1B：依据 `models/奶蛋矿.jpg` 为双奶蛋矿制作 3D 模型、`.nonOpaque()` + Cutout 渲染与组合 `VoxelShape`。
+- [x] v1.2.0 批次 1B：依据 `models/奶蛋矿.jpg` 为双奶蛋矿制作 3D 模型、`.nonOpaque()` + Cutout 渲染与组合 `VoxelShape`（已完成构建与 `runClient` 实测验收）。
 - [ ] v1.2.0 批次 1C：依据 `models/奶龙宝石.jpg` 将 `nailoong_gem` 升级为带 `gui_light: "side"` 与全槽位 `display` 的 3D 立体物品模型。
