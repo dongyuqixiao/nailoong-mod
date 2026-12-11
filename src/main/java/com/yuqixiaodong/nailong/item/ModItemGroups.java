@@ -28,6 +28,15 @@ public class ModItemGroups {
 				entries.add(ModItems.RAW_NAILOONG_EGG);
 				entries.add(ModItems.NAILOONG_EGG);
 				entries.add(ModItems.YELLOW_PEACH);
+				entries.add(ModItems.NAILOONG_EGG_SWORD);
+				entries.add(ModItems.NAILOONG_EGG_PICKAXE);
+				entries.add(ModItems.NAILOONG_EGG_AXE);
+				entries.add(ModItems.NAILOONG_EGG_SHOVEL);
+				entries.add(ModItems.NAILOONG_EGG_HOE);
+				entries.add(ModItems.NAILOONG_EGG_HELMET);
+				entries.add(ModItems.NAILOONG_EGG_CHESTPLATE);
+				entries.add(ModItems.NAILOONG_EGG_LEGGINGS);
+				entries.add(ModItems.NAILOONG_EGG_BOOTS);
 				entries.add(ModBlocks.NAILOONG_BLOCK);
 				entries.add(ModBlocks.NAILOONG_ORE);
 				entries.add(ModBlocks.DEEPSLATE_NAILOONG_ORE);

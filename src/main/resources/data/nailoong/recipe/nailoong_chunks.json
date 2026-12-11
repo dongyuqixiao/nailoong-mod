@@ -5,8 +5,8 @@
     "D": {
       "item": "minecraft:diamond"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "M": {
+      "item": "nailoong:nailoong_gem"
     },
     "G": {
       "item": "minecraft:glass"
@@ -16,7 +16,7 @@
     }
   },
   "pattern": [
-    "DID",
+    "DMD",
     "GNG",
     "GNG"
   ],
