@@ -4,7 +4,7 @@
 - **目标版本**：Minecraft `1.21.1` + Fabric API（PCL2 测试环境：Fabric Loader `0.20.1` + Fabric API `0.116.19`）+ Yarn `1.21.1+build.3` + Java `21`
 - **Mod ID / Java 包名**：`nailoong`（资源命名空间）/ `com.yuqixiaodong.nailong`（源码包路径）
 - **GitHub 仓库**：`https://github.com/dongyuqixiao/nailoong-mod.git`（`main` 分支）
-- **当前成品包**：`build/libs/nailoong-1.1.0.jar`
+- **当前成品包**：`build/libs/nailoong-1.2.0.jar`
 
 ## 已完成内容（v1.0.0 基线）
 - **物品**：`nailoong:nailoong_gem`（奶龙宝石 / Nailoong Gem，注册于 `ModItems.java`，已加入原版原材料创造栏）。
@@ -41,7 +41,7 @@
   - **精细 3D 模型与 256×256 贴图集**：基于 `models/nailoong_chunks_views.jpg` 制作的 112 元素、177 声明面、4 分组（`lid`、`glass_shell`、`peaches`、`front_label`）八角玻璃罐模型（源文件存档于 `models/nailoong_chunks.bbmodel` 与 `models/nailoong_chunks.png`，正式资产导出至 `assets/nailoong/models/block/nailoong_chunks.json` 与 `assets/nailoong/textures/block/nailoong_chunks.png`）；正面 3 段外凸贴合圆形标签与盖顶黑色 `乐:)` 采用硬边二值圆形裁剪（`alpha` 仅 `0/255`），玻璃外壁仅导出朝外面，内部多层金黄黄桃果肉与糖水核心严格内缩防 Z-fighting，并配置完整 `display` 变换与正常 `particle` 采样纹理。
   - **渲染层与精确碰撞箱**：`NailoongClient.java` 将 `ModBlocks.NAILOONG_CHUNKS` 渲染层升级为 `RenderLayer.getTranslucent()`；`NailoongChunksBlock.java` 更新为贴合底座、下弧、鼓肚、上肩、瓶颈与罐盖外轮廓的 6 段联合 `VoxelShape`。
 
-## 已完成内容（v1.2.0 开发中，分支 feat/v1.2.0）
+## 已完成内容（v1.2.0 基线，已正式发布：涵盖批次 1A / 1B / 1C / 2 / 3 / 4A / 4B）
 - **批次 1A：补录 Skills、资源与数据重构、矿石改名与硬度调整**（已完成构建与 `runClient` 实测验收）：
   - **规范补录**：在 `RULES.md` 末尾新增 `## 工作区已安装的反重力 Skills` 章节，登记 `minecraft-modeling-item` 路径、定位与 1.21.1 离线审计命令。
   - **新增物品「奶蛋原体」**：注册 `nailoong:raw_nailoong_egg`（奶蛋原体 / Raw Nai Egg），复制沿用原 `nailoong_gem.png` 贴图至 `textures/item/raw_nailoong_egg.png` 并配 `models/item/raw_nailoong_egg.json`，加入专属栏 `nailoong_group` 与原版原材料栏 `ItemGroups.INGREDIENTS`。
@@ -125,3 +125,4 @@
 
 ## 远期灵感池（v1.3.0+，当前分支严禁提前实施）
 - 复用 `models/archive/nailoong_ore.bbmodel`（原 3D 奶蛋矿石模型）作为未来新生物的孵化道具模型。
+- 减时/延缓奶龙化的解药道具：计划作为未来新生物的掉落物，直接调用批次 4A 预留的 `NailoongAssimilationManager.reduceAssimilationTicks(...)` 接口回滚同化计时并按 LIFO 栈弹出对应负面效果。
