@@ -12,6 +12,9 @@ public class ModWorldGeneration {
 	public static final RegistryKey<PlacedFeature> NAILOONG_ORE_UPPER_KEY = registerKey("nailoong_ore_upper");
 	public static final RegistryKey<PlacedFeature> NAILOONG_ORE_MIDDLE_KEY = registerKey("nailoong_ore_middle");
 	public static final RegistryKey<PlacedFeature> NAILOONG_ORE_SMALL_KEY = registerKey("nailoong_ore_small");
+	public static final RegistryKey<PlacedFeature> NAILOONG_GEM_ORE_SMALL_KEY = registerKey("nailoong_gem_ore_small");
+	public static final RegistryKey<PlacedFeature> NAILOONG_GEM_ORE_BURIED_KEY = registerKey("nailoong_gem_ore_buried");
+	public static final RegistryKey<PlacedFeature> NAILOONG_GEM_ORE_LARGE_KEY = registerKey("nailoong_gem_ore_large");
 
 	private static RegistryKey<PlacedFeature> registerKey(String name) {
 		return RegistryKey.of(RegistryKeys.PLACED_FEATURE, Nailoong.id(name));
@@ -34,6 +37,21 @@ public class ModWorldGeneration {
 			BiomeSelectors.foundInOverworld(),
 			GenerationStep.Feature.UNDERGROUND_ORES,
 			NAILOONG_ORE_SMALL_KEY
+		);
+		BiomeModifications.addFeature(
+			BiomeSelectors.foundInOverworld(),
+			GenerationStep.Feature.UNDERGROUND_ORES,
+			NAILOONG_GEM_ORE_SMALL_KEY
+		);
+		BiomeModifications.addFeature(
+			BiomeSelectors.foundInOverworld(),
+			GenerationStep.Feature.UNDERGROUND_ORES,
+			NAILOONG_GEM_ORE_BURIED_KEY
+		);
+		BiomeModifications.addFeature(
+			BiomeSelectors.foundInOverworld(),
+			GenerationStep.Feature.UNDERGROUND_ORES,
+			NAILOONG_GEM_ORE_LARGE_KEY
 		);
 	}
 }

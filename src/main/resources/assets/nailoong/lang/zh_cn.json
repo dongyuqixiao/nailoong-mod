@@ -16,8 +16,11 @@
   "block.nailoong.nailoong_block": "奶块",
   "block.nailoong.nailoong_ore": "普通奶蛋矿",
   "block.nailoong.deepslate_nailoong_ore": "深板岩奶蛋矿",
+  "block.nailoong.nailoong_gem_ore": "奶龙宝石矿",
+  "block.nailoong.deepslate_nailoong_gem_ore": "深板岩奶龙宝石矿",
   "block.nailoong.nailoong_chunks": "奶龙尸块",
   "sounds.nailoong.wow": "奶块：Wow",
   "sounds.nailoong.nai_block_mining": "挖掘奶块",
-  "sounds.nailoong.en": "奶蛋矿：En"
+  "sounds.nailoong.en": "奶蛋矿：En",
+  "sounds.nailoong.wow_gem": "奶龙宝石矿：Wow"
 }

@@ -40,6 +40,8 @@ public class ModItemGroups {
 				entries.add(ModBlocks.NAILOONG_BLOCK);
 				entries.add(ModBlocks.NAILOONG_ORE);
 				entries.add(ModBlocks.DEEPSLATE_NAILOONG_ORE);
+				entries.add(ModBlocks.NAILOONG_GEM_ORE);
+				entries.add(ModBlocks.DEEPSLATE_NAILOONG_GEM_ORE);
 				entries.add(ModBlocks.NAILOONG_CHUNKS);
 			})
 			.build()

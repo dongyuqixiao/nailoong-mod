@@ -2,6 +2,7 @@ package com.yuqixiaodong.nailong;
 
 import com.yuqixiaodong.nailong.block.ModBlocks;
 import com.yuqixiaodong.nailong.block.NailoongBlock;
+import com.yuqixiaodong.nailong.block.NailoongGemOreBlock;
 import com.yuqixiaodong.nailong.block.NailoongOreBlock;
 import com.yuqixiaodong.nailong.client.sound.NailoongMiningSoundInstance;
 import com.yuqixiaodong.nailong.sound.ModSounds;
@@ -49,14 +50,20 @@ public class NailoongClient implements ClientModInitializer {
 	private static final Set<BlockPos> seenOrePositions = new HashSet<>();
 	private static ClientWorld lastVisionWorld = null;
 
+	// 奶龙宝石矿视野音效状态（独立 45 秒冷却与已见位置集合）
+	private static final int GEM_ORE_VISION_COOLDOWN_TICKS = 900;
+	private static int gemOreVisionCooldownTicks = 0;
+	private static final Set<BlockPos> seenGemOrePositions = new HashSet<>();
+
 	@Override
 	public void onInitializeClient() {
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.NAILOONG_BLOCK, RenderLayer.getCutout());
-		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.NAILOONG_ORE, RenderLayer.getCutout());
-		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.DEEPSLATE_NAILOONG_ORE, RenderLayer.getCutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.NAILOONG_GEM_ORE, RenderLayer.getTranslucent());
+		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.DEEPSLATE_NAILOONG_GEM_ORE, RenderLayer.getTranslucent());
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.NAILOONG_CHUNKS, RenderLayer.getTranslucent());
 		NailoongBlock.onClientPlacedCallback = () -> wasNailoongVisible = true;
 		NailoongOreBlock.onClientPlacedCallback = pos -> seenOrePositions.add(pos.toImmutable());
+		NailoongGemOreBlock.onClientPlacedCallback = pos -> seenGemOrePositions.add(pos.toImmutable());
 		ClientTickEvents.END_CLIENT_TICK.register(NailoongClient::onEndClientTick);
 	}
 
@@ -68,6 +75,8 @@ public class NailoongClient implements ClientModInitializer {
 			visionCooldownTicks = 0;
 			oreVisionCooldownTicks = 0;
 			seenOrePositions.clear();
+			gemOreVisionCooldownTicks = 0;
+			seenGemOrePositions.clear();
 			lastVisionWorld = null;
 			return;
 		}
@@ -75,6 +84,8 @@ public class NailoongClient implements ClientModInitializer {
 			lastVisionWorld = client.world;
 			wasNailoongVisible = false;
 			seenOrePositions.clear();
+			gemOreVisionCooldownTicks = 0;
+			seenGemOrePositions.clear();
 		}
 		if (client.isPaused()) {
 			return;
@@ -107,7 +118,8 @@ public class NailoongClient implements ClientModInitializer {
 			return null;
 		}
 		BlockPos hitPos = blockHit.getBlockPos();
-		return client.world.getBlockState(hitPos).isOf(ModBlocks.NAILOONG_BLOCK) ? hitPos : null;
+		BlockState hitState = client.world.getBlockState(hitPos);
+		return (hitState.isOf(ModBlocks.NAILOONG_BLOCK) || isNailoongGemOre(hitState)) ? hitPos : null;
 	}
 
 	private static void stopMiningSound(MinecraftClient client) {
@@ -123,6 +135,9 @@ public class NailoongClient implements ClientModInitializer {
 		}
 		if (oreVisionCooldownTicks > 0) {
 			oreVisionCooldownTicks--;
+		}
+		if (gemOreVisionCooldownTicks > 0) {
+			gemOreVisionCooldownTicks--;
 		}
 
 		visionCheckTickCounter++;
@@ -156,6 +171,19 @@ public class NailoongClient implements ClientModInitializer {
 				seenOrePositions.removeIf(pos -> pos.getSquaredDistance(playerPos) > 64.0 * 64.0);
 			}
 		}
+
+		// 3. 奶龙宝石矿视野音效（wow_gem，独立 45 秒冷却与已见位置集合）
+		if (!scan.visibleGemOres().isEmpty()) {
+			if (scan.nearestUnseenGemOre() != null && gemOreVisionCooldownTicks == 0) {
+				playPositionedBlockSound(client, ModSounds.WOW_GEM, scan.nearestUnseenGemOre());
+				gemOreVisionCooldownTicks = GEM_ORE_VISION_COOLDOWN_TICKS;
+			}
+			seenGemOrePositions.addAll(scan.visibleGemOres());
+			if (seenGemOrePositions.size() > MAX_SEEN_ORE_POSITIONS) {
+				BlockPos playerPos = client.player.getBlockPos();
+				seenGemOrePositions.removeIf(pos -> pos.getSquaredDistance(playerPos) > 64.0 * 64.0);
+			}
+		}
 	}
 
 	private static void playPositionedBlockSound(MinecraftClient client, SoundEvent sound, BlockPos pos) {
@@ -173,6 +201,10 @@ public class NailoongClient implements ClientModInitializer {
 		return state.isOf(ModBlocks.NAILOONG_ORE) || state.isOf(ModBlocks.DEEPSLATE_NAILOONG_ORE);
 	}
 
+	private static boolean isNailoongGemOre(BlockState state) {
+		return state.isOf(ModBlocks.NAILOONG_GEM_ORE) || state.isOf(ModBlocks.DEEPSLATE_NAILOONG_GEM_ORE);
+	}
+
 	private static VisionScanResult scanVisibleTargets(ClientPlayerEntity player, ClientWorld world) {
 		Vec3d eyePos = player.getEyePos();
 		Vec3d lookVec = player.getRotationVec(1.0f).normalize();
@@ -183,6 +215,9 @@ public class NailoongClient implements ClientModInitializer {
 		List<BlockPos> visibleOres = new ArrayList<>();
 		BlockPos nearestUnseenOre = null;
 		double nearestUnseenOreDistSq = Double.MAX_VALUE;
+		List<BlockPos> visibleGemOres = new ArrayList<>();
+		BlockPos nearestUnseenGemOre = null;
+		double nearestUnseenGemOreDistSq = Double.MAX_VALUE;
 
 		for (int dx = -VISION_SCAN_RADIUS; dx <= VISION_SCAN_RADIUS; dx++) {
 			for (int dy = -VISION_SCAN_RADIUS; dy <= VISION_SCAN_RADIUS; dy++) {
@@ -195,7 +230,8 @@ public class NailoongClient implements ClientModInitializer {
 					BlockState state = world.getBlockState(mutablePos);
 					boolean isNailoongBlock = state.isOf(ModBlocks.NAILOONG_BLOCK);
 					boolean isOre = !isNailoongBlock && isNailoongOre(state);
-					if (!isNailoongBlock && !isOre) {
+					boolean isGemOre = !isNailoongBlock && !isOre && isNailoongGemOre(state);
+					if (!isNailoongBlock && !isOre && !isGemOre) {
 						continue;
 					}
 					if (isNailoongBlock && visibleNailoongBlock != null) {
@@ -228,20 +264,32 @@ public class NailoongClient implements ClientModInitializer {
 					BlockPos immutablePos = mutablePos.toImmutable();
 					if (isNailoongBlock) {
 						visibleNailoongBlock = immutablePos;
-					} else {
+					} else if (isOre) {
 						visibleOres.add(immutablePos);
 						if (!seenOrePositions.contains(immutablePos) && distSq < nearestUnseenOreDistSq) {
 							nearestUnseenOreDistSq = distSq;
 							nearestUnseenOre = immutablePos;
+						}
+					} else {
+						visibleGemOres.add(immutablePos);
+						if (!seenGemOrePositions.contains(immutablePos) && distSq < nearestUnseenGemOreDistSq) {
+							nearestUnseenGemOreDistSq = distSq;
+							nearestUnseenGemOre = immutablePos;
 						}
 					}
 				}
 			}
 		}
 
-		return new VisionScanResult(visibleNailoongBlock, visibleOres, nearestUnseenOre);
+		return new VisionScanResult(visibleNailoongBlock, visibleOres, nearestUnseenOre, visibleGemOres, nearestUnseenGemOre);
 	}
 
-	private record VisionScanResult(BlockPos visibleNailoongBlock, List<BlockPos> visibleOres, BlockPos nearestUnseenOre) {
+	private record VisionScanResult(
+		BlockPos visibleNailoongBlock,
+		List<BlockPos> visibleOres,
+		BlockPos nearestUnseenOre,
+		List<BlockPos> visibleGemOres,
+		BlockPos nearestUnseenGemOre
+	) {
 	}
 }

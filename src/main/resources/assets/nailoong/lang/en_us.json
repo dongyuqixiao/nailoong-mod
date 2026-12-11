@@ -16,8 +16,11 @@
   "block.nailoong.nailoong_block": "Nai Block",
   "block.nailoong.nailoong_ore": "Nai Egg Ore",
   "block.nailoong.deepslate_nailoong_ore": "Deepslate Nai Egg Ore",
+  "block.nailoong.nailoong_gem_ore": "Nai Gem Ore",
+  "block.nailoong.deepslate_nailoong_gem_ore": "Deepslate Nai Gem Ore",
   "block.nailoong.nailoong_chunks": "Nailoong Chunks",
   "sounds.nailoong.wow": "Nai Block: Wow",
   "sounds.nailoong.nai_block_mining": "Mining Nai Block",
-  "sounds.nailoong.en": "Nai Egg Ore: En"
+  "sounds.nailoong.en": "Nai Egg Ore: En",
+  "sounds.nailoong.wow_gem": "Nai Gem Ore: Wow"
 }

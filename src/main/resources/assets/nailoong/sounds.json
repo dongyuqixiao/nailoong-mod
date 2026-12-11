@@ -16,5 +16,11 @@
     "sounds": [
       "nailoong:en"
     ]
+  },
+  "wow_gem": {
+    "subtitle": "sounds.nailoong.wow_gem",
+    "sounds": [
+      "nailoong:wow_gem"
+    ]
   }
 }

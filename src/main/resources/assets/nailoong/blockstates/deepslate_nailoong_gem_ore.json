@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "nailoong:block/deepslate_nailoong_gem_ore"
+    },
+    "facing=east": {
+      "model": "nailoong:block/deepslate_nailoong_gem_ore",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "nailoong:block/deepslate_nailoong_gem_ore",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "nailoong:block/deepslate_nailoong_gem_ore",
+      "y": 270
+    }
+  }
+}
