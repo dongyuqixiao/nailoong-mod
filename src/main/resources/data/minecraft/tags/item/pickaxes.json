@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "nailoong:nailoong_egg_pickaxe"
+    "nailoong:nailoong_egg_pickaxe",
+    "nailoong:nailoong_gem_pickaxe"
   ]
 }

@@ -1,6 +1,9 @@
 package com.yuqixiaodong.nailong;
 
+import com.yuqixiaodong.nailong.assimilation.NailoongAssimilationManager;
+import com.yuqixiaodong.nailong.attachment.ModAttachments;
 import com.yuqixiaodong.nailong.block.ModBlocks;
+import com.yuqixiaodong.nailong.command.NailoongAssimilationCommand;
 import com.yuqixiaodong.nailong.item.ModArmorMaterials;
 import com.yuqixiaodong.nailong.item.ModItemGroups;
 import com.yuqixiaodong.nailong.item.ModItems;
@@ -28,11 +31,14 @@ public class Nailoong implements ModInitializer {
 		// Proceed with mild caution.
 
 		ModSounds.registerModSounds();
+		ModAttachments.registerModAttachments();
 		ModArmorMaterials.registerModArmorMaterials();
 		ModItems.registerModItems();
 		ModBlocks.registerModBlocks();
 		ModItemGroups.registerItemGroups();
 		ModWorldGeneration.generateModWorldGen();
+		NailoongAssimilationManager.register();
+		NailoongAssimilationCommand.register();
 		LOGGER.info("Hello Fabric world!");
 	}
 

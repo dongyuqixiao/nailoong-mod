@@ -1,0 +1,53 @@
+package com.yuqixiaodong.nailong.mixin;
+
+import com.yuqixiaodong.nailong.assimilation.NailoongAssimilationManager;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.world.GameRules;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(PlayerEntity.class)
+public abstract class PlayerEntityMixin {
+	@Unique
+	private ItemStack[] nailoong$savedSoulboundArmor;
+
+	@Inject(method = "dropInventory", at = @At("HEAD"))
+	private void nailoong$saveSoulboundGemArmor(CallbackInfo ci) {
+		this.nailoong$savedSoulboundArmor = null;
+		if (!((Object) this instanceof ServerPlayerEntity player)) {
+			return;
+		}
+		if (player.getServerWorld().getGameRules().getBoolean(GameRules.KEEP_INVENTORY)) {
+			return;
+		}
+		if (!NailoongAssimilationManager.shouldKeepGemArmorOnDeath(player)) {
+			return;
+		}
+
+		ItemStack[] saved = new ItemStack[player.getInventory().armor.size()];
+		for (int i = 0; i < saved.length; i++) {
+			saved[i] = player.getInventory().armor.get(i);
+			player.getInventory().armor.set(i, ItemStack.EMPTY);
+		}
+		this.nailoong$savedSoulboundArmor = saved;
+	}
+
+	@Inject(method = "dropInventory", at = @At("TAIL"))
+	private void nailoong$restoreSoulboundGemArmor(CallbackInfo ci) {
+		if (this.nailoong$savedSoulboundArmor == null) {
+			return;
+		}
+		if ((Object) this instanceof ServerPlayerEntity player) {
+			int len = Math.min(this.nailoong$savedSoulboundArmor.length, player.getInventory().armor.size());
+			for (int i = 0; i < len; i++) {
+				player.getInventory().armor.set(i, this.nailoong$savedSoulboundArmor[i]);
+			}
+		}
+		this.nailoong$savedSoulboundArmor = null;
+	}
+}

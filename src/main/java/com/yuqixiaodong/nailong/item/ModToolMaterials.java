@@ -18,6 +18,14 @@ public enum ModToolMaterials implements ToolMaterial {
 		2.5f,
 		15,
 		() -> Ingredient.ofItems(ModBlocks.NAILOONG_BLOCK)
+	),
+	NAILOONG_GEM(
+		ModTags.Blocks.INCORRECT_FOR_NAILOONG_GEM_TOOL,
+		1800,
+		8.5f,
+		3.5f,
+		14,
+		() -> Ingredient.ofItems(ModItems.NAILOONG_GEM)
 	);
 
 	private final TagKey<Block> inverseTag;

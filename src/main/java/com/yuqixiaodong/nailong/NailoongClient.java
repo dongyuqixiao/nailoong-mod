@@ -1,5 +1,6 @@
 package com.yuqixiaodong.nailong;
 
+import com.yuqixiaodong.nailong.assimilation.NailoongAssimilationManager;
 import com.yuqixiaodong.nailong.block.ModBlocks;
 import com.yuqixiaodong.nailong.block.NailoongBlock;
 import com.yuqixiaodong.nailong.block.NailoongGemOreBlock;
@@ -9,6 +10,7 @@ import com.yuqixiaodong.nailong.sound.ModSounds;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -16,8 +18,11 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.item.ItemStack;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -64,7 +69,25 @@ public class NailoongClient implements ClientModInitializer {
 		NailoongBlock.onClientPlacedCallback = () -> wasNailoongVisible = true;
 		NailoongOreBlock.onClientPlacedCallback = pos -> seenOrePositions.add(pos.toImmutable());
 		NailoongGemOreBlock.onClientPlacedCallback = pos -> seenGemOrePositions.add(pos.toImmutable());
+		ItemTooltipCallback.EVENT.register(NailoongClient::appendGemGearTooltip);
 		ClientTickEvents.END_CLIENT_TICK.register(NailoongClient::onEndClientTick);
+	}
+
+	private static void appendGemGearTooltip(
+		ItemStack stack,
+		net.minecraft.item.Item.TooltipContext context,
+		net.minecraft.item.tooltip.TooltipType type,
+		List<Text> lines
+	) {
+		MinecraftClient client = MinecraftClient.getInstance();
+		boolean fullSet = client.player != null && NailoongAssimilationManager.isWearingFullGemArmor(client.player);
+		if (NailoongAssimilationManager.isGemArmorItem(stack)) {
+			String key = fullSet ? "tooltip.nailoong.nailoong_gem_armor.active" : "tooltip.nailoong.nailoong_gem_armor.inactive";
+			lines.add(Text.translatable(key).formatted(fullSet ? Formatting.GOLD : Formatting.GRAY));
+		} else if (NailoongAssimilationManager.isGemToolItem(stack)) {
+			String key = fullSet ? "tooltip.nailoong.nailoong_gem_tool.active" : "tooltip.nailoong.nailoong_gem_tool.inactive";
+			lines.add(Text.translatable(key).formatted(fullSet ? Formatting.GOLD : Formatting.GRAY));
+		}
 	}
 
 	private static void onEndClientTick(MinecraftClient client) {
