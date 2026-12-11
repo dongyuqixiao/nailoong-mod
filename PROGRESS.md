@@ -50,6 +50,9 @@
 - **批次 1B：双奶蛋矿 3D 建模与渲染适配**（已完成构建与 `runClient` 实测验收）：
   - **双变体 3D 模型与 64×64 硬边图集**：依据 `models/奶蛋矿.jpg`（B 方案，岩石基座 + 7 层略胖像素金蛋）制作普通奶蛋矿与深板岩奶蛋矿 15 元素、76 声明面模型（共用几何与 UV 布局、仅替换石头/深板岩基座象限），源文件存档于 `models/nailoong_ore.bbmodel`、`models/nailoong_ore.png`、`models/deepslate_nailoong_ore.bbmodel`、`models/deepslate_nailoong_ore.png`，正式资产导出至 `models/block/` 与 `textures/block/`（均显式配置 `gui_light: "side"`、`particle` 与完整 `display` 变换）；4 份 `audit_model.py --profile java-legacy` 静态审计全部零错误且 `dependencies_complete: true`。
   - **渲染与碰撞箱适配**：`ModBlocks.java` 为两种矿石补加 `.nonOpaque()` 防止地下相邻岩壁面剔除透视；`NailoongClient.java` 注册 `RenderLayer.getCutout()`；`NailoongOreBlock.java` 新增贴合基座与蛋体轮廓且完全包覆中心 `(8,8,8)` 的 5 段组合 `VoxelShape`，保障 `en` 视野射线检测稳定命中。
+- **批次 1C：奶龙宝石 3D 立体物品建模与动态流光精修**（已完成构建与 `runClient` 实测验收）：
+  - **双层通透 3D 物品模型**：依据 `models/奶龙宝石.jpg` 将 `nailoong:nailoong_gem`（`models/item/nailoong_gem.json`）升级为 16 元素、71 声明面的独立 3D 立体物品模型（移除 `minecraft:item/generated` 父级）：最前排 2 个内发光不透明双晶核（`gem_core`，绕 `[8,8,8]` Z 轴旋转 `45°`，显式 `"shade": false`）+ 中间 9 个菲涅尔微透明外切面（`gem_body`，Z 轴 `45°`）+ 最后排 5 个不透明立体五官（`gem_face`，`0°` 眼眶/微凸翠绿虹膜/微笑薄片），显式配置 `"gui_light": "side"`、`texture_size: [128, 128]`、UV 精确 `÷ 8` 映射及完整 8 槽位 `display` 变换。
+  - **动态流光图集与存档**：正式贴图 `textures/item/nailoong_gem.png` 升级为 9 帧 `128×1152` 垂直动画长图，配套 `textures/item/nailoong_gem.png.mcmeta`（首帧静置 50 ticks、1~8 帧每帧 2 ticks 完成白金斜向流光掠过晶体切面，总周期 66 ticks 且全程避开五官）；单帧 `128×128` 源工程与贴图存档于 `models/nailoong_gem.bbmodel` 与 `models/nailoong_gem.png`；两份 `audit_model.py --profile java-legacy` 静态审计均零错误、`dependencies_complete: true` 且通过 `.mcmeta` 帧校验。
 
 ## 关键文件索引
 - **Java 源码（`src/main/java/com/yuqixiaodong/nailong/`）**：
@@ -64,7 +67,7 @@
   - `models/block/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_chunks.json`
   - `models/item/`：`nailoong_block.json`、`nailoong_gem.json`、`raw_nailoong_egg.json`、`nailoong_egg.json`、`yellow_peach.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_chunks.json`
   - `textures/block/`：`nailoong_block.png`、`nailoong_ore.png`、`deepslate_nailoong_ore.png`、`nailoong_chunks.png`
-  - `textures/item/`：`nailoong_gem.png`、`raw_nailoong_egg.png`、`nailoong_egg.png`、`yellow_peach.png`
+  - `textures/item/`：`nailoong_gem.png`、`nailoong_gem.png.mcmeta`、`raw_nailoong_egg.png`、`nailoong_egg.png`、`yellow_peach.png`
   - `lang/zh_cn.json`、`lang/en_us.json`
 - **数据包（`src/main/resources/data/`）**：
   - `minecraft/tags/block/mineable/pickaxe.json`、`minecraft/tags/block/needs_iron_tool.json`
@@ -72,7 +75,7 @@
   - `nailoong/recipe/`：`nailoong_block.json`、`nailoong_egg_from_nailoong_block.json`、`nailoong_chunks.json`、`nailoong_egg_from_smelting_raw_nailoong_egg.json`、`nailoong_egg_from_blasting_raw_nailoong_egg.json`、`nailoong_egg_from_smelting_nailoong_ore.json`、`nailoong_egg_from_blasting_nailoong_ore.json`、`nailoong_egg_from_smelting_deepslate_nailoong_ore.json`、`nailoong_egg_from_blasting_deepslate_nailoong_ore.json`
   - `nailoong/worldgen/configured_feature/`：`nailoong_ore.json`、`nailoong_ore_small.json`
   - `nailoong/worldgen/placed_feature/`：`nailoong_ore_upper.json`、`nailoong_ore_middle.json`、`nailoong_ore_small.json`
-- **建模与贴图源文件**：`models/nailoong_block.bbmodel`、`models/nailoong_block.png`、`models/nailoong_egg_src.jpg`、`models/yellow_peach_src.jpg`、`models/nailoong_chunks_views.jpg`、`models/nailoong_chunks.bbmodel`、`models/nailoong_chunks.png`、`models/奶蛋矿.jpg`、`models/奶龙宝石.jpg`、`models/nailoong_ore.bbmodel`、`models/nailoong_ore.png`、`models/deepslate_nailoong_ore.bbmodel`、`models/deepslate_nailoong_ore.png`
+- **建模与贴图源文件**：`models/nailoong_block.bbmodel`、`models/nailoong_block.png`、`models/nailoong_egg_src.jpg`、`models/yellow_peach_src.jpg`、`models/nailoong_chunks_views.jpg`、`models/nailoong_chunks.bbmodel`、`models/nailoong_chunks.png`、`models/奶蛋矿.jpg`、`models/奶龙宝石.jpg`、`models/nailoong_ore.bbmodel`、`models/nailoong_ore.png`、`models/deepslate_nailoong_ore.bbmodel`、`models/deepslate_nailoong_ore.png`、`models/nailoong_gem.bbmodel`、`models/nailoong_gem.png`
 
 ## 当前待办（TODO）
 - [x] v1.1.0 任务 1：新增专属创造模式物品栏 `nailoong:nailoong_group` 并完成 `runClient` 实测。
@@ -83,4 +86,4 @@
 - [x] 任务 4 批次 4C：依据 `models/nailoong_chunks_views.jpg` 制作奶龙尸块 3D 玻璃罐模型与 Translucent 半透明渲染，升级 `v1.1.0` 并合并回 `main`（已完成构建与 `runClient` 实测）。
 - [x] v1.2.0 批次 1A：补录 Skills 章节、新增奶蛋原体、奶蛋接管奶块互转与烧炼、矿石改名及硬度与掉落表调整（已完成构建与 `runClient` 实测验收）。
 - [x] v1.2.0 批次 1B：依据 `models/奶蛋矿.jpg` 为双奶蛋矿制作 3D 模型、`.nonOpaque()` + Cutout 渲染与组合 `VoxelShape`（已完成构建与 `runClient` 实测验收）。
-- [ ] v1.2.0 批次 1C：依据 `models/奶龙宝石.jpg` 将 `nailoong_gem` 升级为带 `gui_light: "side"` 与全槽位 `display` 的 3D 立体物品模型。
+- [x] v1.2.0 批次 1C：依据 `models/奶龙宝石.jpg` 将 `nailoong_gem` 升级为带 `gui_light: "side"` 与全槽位 `display` 的 3D 立体物品模型（已完成双层晶核/微透明切面/9 帧动态流光精修、静态审计与 `runClient` 实测验收）。
