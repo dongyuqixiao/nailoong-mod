@@ -66,14 +66,20 @@
   - **二阶装备与锻造升级**：新增 `ModToolMaterials.NAILOONG_GEM`（耐久 `1800`、挖速 `8.5f`、伤害加成 `3.5f`、附魔值 `14`、空黑名单 `nailoong:incorrect_for_nailoong_gem_tool` 可挖黑曜石与双宝石矿）与 `ModArmorMaterials.NAILOONG_GEM`（防御 靴 3 / 腿 6 / 胸 8 / 头 3 总计 20、韧性 `2.5f`、击退抗性 `0.05f`、附魔值 `15`、耐久倍率 `35`、钻石甲音效、修复材料 `nailoong:nailoong_gem`、过渡层 `Nailoong.id("nailoong_gem")`）；注册 9 件装备（剑 `7.5/1.6`、镐 `5.5/1.2`、斧 `9.5/1.0`、锹 `6.0/1.0`、锄 `1.0/4.0` 与 4 件盔甲），归入 `nailoong_group` 与原版 `TOOLS`/`COMBAT`；补齐 9 份 `minecraft:smithing_transform` 锻造配方（`nailoong:nailoong_chunks` 模板 + `nailoong_egg_*` 基底 + `nailoong:nailoong_gem` 材料，`result.id` 格式）、10 份原版物品附魔/纹饰标签（`replace: false`）、9 张 16×16 晶耀图标与 2 张 64×32 过渡穿戴层贴图。
   - **动态 Tooltip、激活与工具共鸣**：`NailoongClient.java` 侧安全注册 `ItemTooltipCallback.EVENT` 按本地玩家穿齐状态实时切换 4 盔甲与 5 工具双语备注；服务端穿齐 4 件激活自动附加 `minecraft:binding_curse`（动态注册表安全读取）与 `DataComponentTypes.UNBREAKABLE`，持续赋予常驻 4 Buff（夜视 `>= 320 ticks` 防闪烁、抗性提升 II、抗火、速度 I）及 5 工具主手共鸣（剑→力量 I、镐/斧/锹→急迫 I、锄→饱和 I 切走约 1 秒自然消退）。
   - **「奶龙化」LIFO 诅咒系统、灵魂绑定与 OP 调试指令**：基于 Fabric Data Attachment（`ModAttachments.java` / `AssimilationData.java`）持久化 `assimilationTicks`、`curseStack` 与 `assimilatedDeath`；`NailoongAssimilationManager.java` 通过 `canAdvanceAssimilation` 仅在生存/冒险存活且穿齐 4 件时累加计时，每满 5 分钟（`6000 ticks`）从 8 选 1 负面池随机压栈 1 项并推送渐进式 ActionBar 提示，独立于着甲每 tick 维持 `curseStack` 抗牛奶（`POISON` `<= 24 ticks` 续至 `200 ticks` 防停摆，`NAUSEA`/`DARKNESS` `<= 100 ticks` 续至 `260 ticks` 防闪烁），预留 `reduceAssimilationTicks` LIFO 回滚接口；新增 `PlayerEntityMixin.java`（挂载至 `nailoong.mixins.json`）配合 `ServerPlayerEvents.COPY_FROM` 实现常规死亡灵魂绑定 4 件宝石盔甲不掉落且保留负面栈防逃课；累计 25 分钟（第 5 层）触发 `nailoong:nailoong_assimilation`（全 4 份 `bypasses_*` 标签 `replace: false`）处决 + `NAI_BLOCK_MINING` 大笑音效 + 剥离 `binding_curse`（`keepInventory` 下退回背包防重绑死循环），精准显示 `你被奶龙同化了。 / You have been assimilated by Nailoong.` 并于复活清空状态；新增 OP 调试指令 `/nailoong_assimilation status|add|reduce|reset`。
+- **批次 4B：二阶奶龙宝石盔甲分部位 3D 琥珀晶体奶龙渲染与第一人称晶体手臂**（已完成构建与 `runClient` 实测验收）：
+  - **分部位 3D 晶体模型**：新增 `client/model/NaiGemArmorModel.java`（`256×256` UV 空间），依据 `models/奶龙宝石矿.jpg` 三视图整体塑形约 31.5 单位高的胖梨形晶体奶龙并切片至 4 个盔甲槽位：圆润水滴锥形头（`HEAD`，含微斜椭圆翡翠宝石眼与极细平滑单弧线微笑 `‿`）、大面积凸起珠光乳白欧泊肚皮与溜肩弯曲护腹双臂（`CHEST`，并独立配置不带外移偏移的居中第一人称手臂 `fp_right_arm_*` / `fp_left_arm_*`）、短小圆锥尾与明显外分短粗小腿（`LEGS`）及外八三趾深焦糖蹼爪脚掌（`FEET`）。
+  - **双 Pass 晶体渲染器**：新增 `client/render/NaiGemArmorRenderer.java`（并在 `NailoongClient.java` 注册 `EntityModelLayerRegistry` 与 `ArmorRenderer`），首次渲染惰性烘焙模型；`render` 与 `renderFirstPersonArm` 均严格采用单Pass顺序获取 `VertexConsumer`（先 `EntityCutoutNoCull` 内层后 `EntityTranslucentCull` 外壳），彻底规避原版 `BufferBuilder` fallback 冲突；内层隔离附魔紫光且发光金晶核全亮、欧泊肚皮经 `boostOpalLight` 最低亮度抬升防阴影发灰，外壳统一承载 `ItemRenderer.getArmorGlintConsumer` 附魔流光。
+  - **防穿模隐藏与第一人称晶体爪**：新增客户端 Mixin `mixin/PlayerEntityRendererMixin.java`（挂载于 `nailoong.mixins.json` 的 `"client"` 数组），按穿戴槽位精确隐藏玩家对应肢体与外层皮肤，单穿护腿或靴子时保留原版腿脚防悬空断节（仅同时穿腿与靴时隐藏原版双腿）；穿戴奶龙宝石胸甲时在 `renderArm` 替换第一人称空手手臂为晶体奶龙爪（保留附魔光效判定）。
+  - **`256×256` 高清双分离贴图**：新增 `textures/models/armor/nailoong_gem_armor_inner.png`（不透明晶核/珠光欧泊/深焦糖爪脚 + `0/255` 二值裁切翡翠双眼与微笑）与 `nailoong_gem_armor_shell.png`（蜂蜜金与暖琥珀菱形多切面晶体外壳，`alpha ≈ 174..222`），彻底消除 mipmap 渗色与矩形深棕横纹。
 
 ## 关键文件索引
 - **Java 源码（`src/main/java/com/yuqixiaodong/nailong/`）**：
-  - `Nailoong.java`（主入口）、`NailoongClient.java`（Cutout/Translucent 渲染、`ItemTooltipCallback` 动态备注、奶块/宝石矿循环挖掘音与奶块/奶蛋矿/宝石矿三频道视野音效）
+  - `Nailoong.java`（主入口）、`NailoongClient.java`（Cutout/Translucent 渲染、`EntityModelLayerRegistry` 与 `ArmorRenderer` 注册、`ItemTooltipCallback` 动态备注、奶块/宝石矿循环挖掘音与奶块/奶蛋矿/宝石矿三频道视野音效）
   - `attachment/AssimilationData.java`、`attachment/ModAttachments.java`（Fabric Data Attachment 持久化同化进度与诅咒栈）
   - `assimilation/NailoongAssimilationManager.java`（套装激活、常驻/工具共鸣、5 阶段 LIFO 诅咒、抗牛奶、减时接口、灵魂绑定移交与同化处决）
   - `command/NailoongAssimilationCommand.java`（OP 调试指令 `/nailoong_assimilation`）
-  - `mixin/ExampleMixin.java`、`mixin/PlayerEntityMixin.java`（常规死亡护甲灵魂绑定免掉落）
+  - `client/model/NaiGemArmorModel.java`（二阶奶龙宝石盔甲 3D 分部位几何模型）、`client/render/NaiGemArmorRenderer.java`（双 Pass 晶体渲染器与第一人称晶体手臂绘制）
+  - `mixin/ExampleMixin.java`、`mixin/PlayerEntityMixin.java`（常规死亡护甲灵魂绑定免掉落）、`mixin/PlayerEntityRendererMixin.java`（客户端按槽位隐藏原版肢体与第一人称晶体手臂替换）
   - `item/ModItems.java`、`item/ModItemGroups.java`、`item/ModToolMaterials.java`、`item/ModArmorMaterials.java`、`item/NailoongBlockItem.java`
   - `block/ModBlocks.java`、`block/NailoongBlock.java`、`block/NailoongOreBlock.java`、`block/NailoongGemOreBlock.java`、`block/NailoongChunksBlock.java`
   - `sound/ModSounds.java`、`client/sound/NailoongMiningSoundInstance.java`
@@ -88,7 +94,7 @@
     - `models/item/`：`nailoong_block.json`、`nailoong_gem.json`、`raw_nailoong_egg.json`、`nailoong_egg.json`、`yellow_peach.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.json`
     - `textures/block/`：`nailoong_block.png`、`nailoong_ore.png`、`deepslate_nailoong_ore.png`、`nailoong_gem_ore.png`、`deepslate_nailoong_gem_ore.png`、`nailoong_chunks.png`
     - `textures/item/`：`nailoong_gem.png`、`nailoong_gem.png.mcmeta`、`raw_nailoong_egg.png`、`nailoong_egg.png`、`yellow_peach.png`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.png`
-    - `textures/models/armor/`：`nailoong_egg_layer_{1,2}.png`、`nailoong_gem_layer_{1,2}.png`
+    - `textures/models/armor/`：`nailoong_egg_layer_{1,2}.png`、`nailoong_gem_layer_{1,2}.png`、`nailoong_gem_armor_{inner,shell}.png`
     - `lang/zh_cn.json`、`lang/en_us.json`
 - **数据包（`src/main/resources/data/`）**：
   - `minecraft/tags/block/mineable/pickaxe.json`、`minecraft/tags/block/needs_iron_tool.json`、`minecraft/tags/block/incorrect_for_{wooden,stone,iron,gold,diamond,netherite}_tool.json`
@@ -115,7 +121,7 @@
 - [x] v1.2.0 批次 2：新增一阶「奶蛋」全套 9 件装备（工具/盔甲材质、标签、配方、16×16 图标与 64×32 穿戴贴图）并调整奶龙尸块配方（已完成构建与 `runClient` 实测验收）。
 - [x] v1.2.0 批次 3：新增双变体稀有「奶龙宝石矿」（3D 晶莹琥珀雕像、独家开采锁、仿钻石三层自然生成、`wow_gem` 视野音效与奶块同款循环挖掘音），并完成双奶蛋矿满方块性能优化、128×128 正脸贴图替换与生成量下调约 30%，以及旧 3D 奶蛋矿石源工程无损归档至 `models/archive/`（已完成构建与 `runClient` 实测验收）。
 - [x] v1.2.0 批次 4A：新增二阶「奶龙宝石」全套 9 件中期装备、奶龙尸块锻造升级、客户端侧安全动态 Tooltip、穿齐激活与常驻/工具共鸣、「奶龙化」LIFO 诅咒系统、灵魂绑定 Mixin 及 `/nailoong_assimilation` OP 调试指令（已完成构建与 `runClient` 实测验收）。
-- [ ] v1.2.0 批次 4B：基于 `models/奶龙宝石矿.jpg` 实现二阶奶龙宝石盔甲分部位 3D 琥珀晶体奶龙 `ArmorRenderer` 渲染、防穿模玩家肢体按槽位隐藏与第一人称晶体手臂。
+- [x] v1.2.0 批次 4B：基于 `models/奶龙宝石矿.jpg` 实现二阶奶龙宝石盔甲分部位 3D 琥珀晶体奶龙 `ArmorRenderer` 渲染、防穿模玩家肢体按槽位隐藏与第一人称晶体手臂（已完成构建与 `runClient` 实测验收）。
 
 ## 远期灵感池（v1.3.0+，当前分支严禁提前实施）
 - 复用 `models/archive/nailoong_ore.bbmodel`（原 3D 奶蛋矿石模型）作为未来新生物的孵化道具模型。

@@ -5,12 +5,17 @@ import com.yuqixiaodong.nailong.block.ModBlocks;
 import com.yuqixiaodong.nailong.block.NailoongBlock;
 import com.yuqixiaodong.nailong.block.NailoongGemOreBlock;
 import com.yuqixiaodong.nailong.block.NailoongOreBlock;
+import com.yuqixiaodong.nailong.client.model.NaiGemArmorModel;
+import com.yuqixiaodong.nailong.client.render.NaiGemArmorRenderer;
 import com.yuqixiaodong.nailong.client.sound.NailoongMiningSoundInstance;
+import com.yuqixiaodong.nailong.item.ModItems;
 import com.yuqixiaodong.nailong.sound.ModSounds;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -69,6 +74,14 @@ public class NailoongClient implements ClientModInitializer {
 		NailoongBlock.onClientPlacedCallback = () -> wasNailoongVisible = true;
 		NailoongOreBlock.onClientPlacedCallback = pos -> seenOrePositions.add(pos.toImmutable());
 		NailoongGemOreBlock.onClientPlacedCallback = pos -> seenGemOrePositions.add(pos.toImmutable());
+		EntityModelLayerRegistry.registerModelLayer(NaiGemArmorModel.LAYER, NaiGemArmorModel::getTexturedModelData);
+		ArmorRenderer.register(
+			NaiGemArmorRenderer.INSTANCE,
+			ModItems.NAILOONG_GEM_HELMET,
+			ModItems.NAILOONG_GEM_CHESTPLATE,
+			ModItems.NAILOONG_GEM_LEGGINGS,
+			ModItems.NAILOONG_GEM_BOOTS
+		);
 		ItemTooltipCallback.EVENT.register(NailoongClient::appendGemGearTooltip);
 		ClientTickEvents.END_CLIENT_TICK.register(NailoongClient::onEndClientTick);
 	}

@@ -6,6 +6,9 @@
 		"ExampleMixin",
 		"PlayerEntityMixin"
 	],
+	"client": [
+		"PlayerEntityRendererMixin"
+	],
 	"injectors": {
 		"defaultRequire": 1
 	},
