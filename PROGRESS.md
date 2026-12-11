@@ -71,8 +71,10 @@
   - **双 Pass 晶体渲染器**：新增 `client/render/NaiGemArmorRenderer.java`（并在 `NailoongClient.java` 注册 `EntityModelLayerRegistry` 与 `ArmorRenderer`），首次渲染惰性烘焙模型；`render` 与 `renderFirstPersonArm` 均严格采用单Pass顺序获取 `VertexConsumer`（先 `EntityCutoutNoCull` 内层后 `EntityTranslucentCull` 外壳），彻底规避原版 `BufferBuilder` fallback 冲突；内层隔离附魔紫光且发光金晶核全亮、欧泊肚皮经 `boostOpalLight` 最低亮度抬升防阴影发灰，外壳统一承载 `ItemRenderer.getArmorGlintConsumer` 附魔流光。
   - **防穿模隐藏与第一人称晶体爪**：新增客户端 Mixin `mixin/PlayerEntityRendererMixin.java`（挂载于 `nailoong.mixins.json` 的 `"client"` 数组），按穿戴槽位精确隐藏玩家对应肢体与外层皮肤，单穿护腿或靴子时保留原版腿脚防悬空断节（仅同时穿腿与靴时隐藏原版双腿）；穿戴奶龙宝石胸甲时在 `renderArm` 替换第一人称空手手臂为晶体奶龙爪（保留附魔光效判定）。
   - **`256×256` 高清双分离贴图**：新增 `textures/models/armor/nailoong_gem_armor_inner.png`（不透明晶核/珠光欧泊/深焦糖爪脚 + `0/255` 二值裁切翡翠双眼与微笑）与 `nailoong_gem_armor_shell.png`（蜂蜜金与暖琥珀菱形多切面晶体外壳，`alpha ≈ 174..222`），彻底消除 mipmap 渗色与矩形深棕横纹。
+- **发布、文档与 CI 收尾**：`v1.2.0` 已打 Tag 并发布 GitHub Release（`d6fe27e`）；`README.md` 已重写为面向玩家的纯中文文档（`472c83a`）；`.github/workflows/build.yml` 已修正 JDK 21、接入 `gradle/actions/setup-gradle@v4` 缓存与 Google Maven Central 镜像绕开 429 限流并验证构建全绿（`286625b`）。
 
 ## 关键文件索引
+- **项目文档与 CI 配置**：`RULES.md`、`PROGRESS.md`、`README.md`、`.github/workflows/build.yml`
 - **Java 源码（`src/main/java/com/yuqixiaodong/nailong/`）**：
   - `Nailoong.java`（主入口）、`NailoongClient.java`（Cutout/Translucent 渲染、`EntityModelLayerRegistry` 与 `ArmorRenderer` 注册、`ItemTooltipCallback` 动态备注、奶块/宝石矿循环挖掘音与奶块/奶蛋矿/宝石矿三频道视野音效）
   - `attachment/AssimilationData.java`、`attachment/ModAttachments.java`（Fabric Data Attachment 持久化同化进度与诅咒栈）

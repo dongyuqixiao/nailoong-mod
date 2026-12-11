@@ -44,6 +44,9 @@
   - `HorizontalFacingBlock` 子类必须实现 `getCodec()`（配合 `createCodec(...)`）。
   - 非完整立方体方块模型必须配置 `.nonOpaque()`，并在客户端入口注册 `BlockRenderLayerMap.INSTANCE.putBlock(..., RenderLayer.getCutout())`。
 - **资源命名规范**：所有资源与数据文件名必须全小写（含下划线/数字）。
+- **数据包标签安全**：修改或追加任何 `data/minecraft/tags/**/*.json` 时必须显式声明 `"replace": false`，严禁覆盖原版标签。
+- **侧安全与 Mixin 分流**：严禁在通用类中引用 `MinecraftClient`（客户端动态提示、渲染等逻辑统一走客户端入口与事件回调）；纯客户端 Mixin 必须挂载于 `nailoong.mixins.json` 的 `"client"` 数组。
+- **实体/自定义多 Pass 渲染防坑**：1.21.1 自定义贴图 `RenderLayer` 共用 fallback `BufferBuilder`，严禁同时提前获取两个 `VertexConsumer`，必须严格完成 Pass 1 全部绘制后再获取并绘制 Pass 2；严禁在 `onInitializeClient()` 中提前调用 `getEntityModelLoader().getModelPart(...)`，须惰性烘焙或在 `EntityRendererFactory.Context` 中获取。
 
 ## 3D 模型与音频规范
 
@@ -52,6 +55,7 @@
   - 单元素仅允许**单轴**旋转，且角度限于 `0` / `±22.5` / `±45`；
   - 使用 128×128 纹理贴图时，导出 Java 模型 JSON 的 UV 坐标需精确除以 `8` 归一化至 `[0, 16]`。
 - **世界内 3D 音效格式**：游戏世界内带空间定位衰减的 3D 音效必须是**单声道（`-ac 1`）** Ogg Vorbis（`.ogg`）格式。
+- **模型规范边界与临时文件清理**：上述 `-16 ~ 32` 坐标、单轴 `0` / `±22.5` / `±45` 旋转约束及 `minecraft-modeling-item` Skill 仅适用于 `java_block`（方块/物品模型），`EntityModel` / `ModelPart` 实体与盔甲模型支持任意旋转与自定义 UV 尺寸；任何临时 Python/Pillow 生成脚本或预览图必须写入 `build/tmp/` 或执行完毕立即删除，禁止残留。
 
 ## AI 协作规范
 
