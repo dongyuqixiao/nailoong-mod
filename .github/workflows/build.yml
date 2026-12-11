@@ -4,7 +4,13 @@
 # against bad commits.
 
 name: build
-on: [pull_request, push]
+on:
+  push:
+    paths-ignore:
+      - '**.md'
+  pull_request:
+    paths-ignore:
+      - '**.md'
 
 jobs:
   build:
@@ -23,6 +29,48 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
+      - name: configure google maven central mirror
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat <<'EOF' > "$HOME/.gradle/init.d/maven-mirror.gradle"
+          def googleMirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+          beforeSettings { settings ->
+              settings.pluginManagement {
+                  repositories {
+                      maven {
+                          name = 'GoogleMavenCentralMirror'
+                          url = googleMirrorUrl
+                      }
+                  }
+              }
+              settings.dependencyResolutionManagement {
+                  repositories {
+                      maven {
+                          name = 'GoogleMavenCentralMirror'
+                          url = googleMirrorUrl
+                      }
+                  }
+              }
+          }
+
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven {
+                          name = 'GoogleMavenCentralMirror'
+                          url = googleMirrorUrl
+                      }
+                  }
+              }
+              repositories {
+                  maven {
+                      name = 'GoogleMavenCentralMirror'
+                      url = googleMirrorUrl
+                  }
+              }
+          }
+          EOF
       - name: build
         run: ./gradlew build --max-workers=2
       - name: capture build artifacts
