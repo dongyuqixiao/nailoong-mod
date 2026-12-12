@@ -15,6 +15,7 @@ import com.yuqixiaodong.nailong.client.render.NaiGemArmorRenderer;
 import com.yuqixiaodong.nailong.client.render.NaiKidRenderer;
 import com.yuqixiaodong.nailong.client.render.NaiWaRenderer;
 import com.yuqixiaodong.nailong.client.screen.DounaiTradeScreen;
+import com.yuqixiaodong.nailong.client.sound.DounaiRaidBgmSoundInstance;
 import com.yuqixiaodong.nailong.client.sound.NaiWaLaughSoundInstance;
 import com.yuqixiaodong.nailong.client.sound.NailoongMiningSoundInstance;
 import com.yuqixiaodong.nailong.entity.ModEntities;
@@ -121,6 +122,12 @@ public class NailoongClient implements ClientModInitializer {
 					}
 				}
 			})
+		);
+		ClientPlayNetworking.registerGlobalReceiver(DounaiNetworking.RaidBgmPayload.ID, (payload, context) ->
+			context.client().execute(() -> DounaiRaidBgmSoundInstance.setRaidActive(context.client(), payload.active()))
+		);
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+			client.execute(() -> DounaiRaidBgmSoundInstance.setRaidActive(client, false))
 		);
 		NaiWaEntity.onClientStartLaughingCallback = entity -> {
 			MinecraftClient client = MinecraftClient.getInstance();

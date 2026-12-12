@@ -89,6 +89,11 @@
   - **村庄固定生成（`DounaiVillageSpawner` + `DounaiVillageSpawnState`）**：基于 `#minecraft:village` + `PersistentState` 去重，每村生成 1 只持久化豆奶，兼容新旧存档；
   - **专属固定 5 级升级交易 UI（`DounaiTradeScreen` / `DounaiTradeScreenHandler` / `DounaiNetworking`）**：12 项平衡货单（含批次 5 / v1.4.0 灰显预留槽）、单顾客独占锁、服务端权威校验、「让我们开赌吧」免单机制与位掩码持久化；
   - **整活假交易彩蛋与 4 个新音效**：新增假交易彩蛋（`1 奶块 → 1 奶龙尸块` 仅吞 1 奶块、0 产出、0 经验、防剧透防连吞），并注册接入 4 个新音效（`fuck.ogg` 预留袭击触发、`joke.ogg` 假交易、`true.ogg` / `flase.ogg` 开赌成败，均支持完整播放与重触 `StopSoundS2CPacket` 打断从头重播）。
+- **批次 4：豆奶袭击战系统**（已完成构建与 `runClient` 实测验收）：
+  - **袭击系统（`DounaiRaid`、`DounaiRaidManager`、`RaidTargetDounaiGoal`、`NailoongRaidCommand`）**：持有 `dounai_raid_omen` 靠近存活豆奶 12 格触发，播 `fuck.ogg`（`DOUNAI_RAID_START`）与 2D 流式循环袭击 BGM `attack.ogg`（`DOUNAI_RAID_BGM` + `DounaiRaidBgmSoundInstance` + `RaidBgmPayload`，随 BossBar 同步启停并压制原版音乐）；
+  - **3 波递进刷怪**：`4+0 / 5+1 / 7+2`，共 16 奶娃 + 3 奶蛙，首档环带 `12~22` 格，波间 5 秒休整，残余 ≤3 只发光引导；
+  - **方案 B 袭击仇恨中枢**：`RaidTargetDounaiGoal` Priority 1，9 秒受击嘲讽 / 7.5~11 格贴脸拦截 / 默认无视视线合围豆奶；袭击态奶娃关闭 24 格群体连坐；覆写 `canImmediatelyDespawn` 替代不可逆持久化；
+  - **胜负与奖励**：豆奶阵亡不中止袭击（BossBar 变红且取消开赌奖励），清完 3 波且豆奶存活时回满血并向参战玩家发放 `LETS_GAMBLE` ×2；附 `/nailoong_raid status|stop` 调试指令。
 
 ## 关键文件索引
 - **项目文档与 CI 配置**：`RULES.md`、`PROGRESS.md`、`README.md`、`docs/v1.3.0_plan.md`、`.github/workflows/build.yml`
@@ -99,6 +104,7 @@
   - `effect/ModStatusEffects.java`（自定义状态效果 `return_to_master`、`dounai_raid_omen`、`nai_taint`）
   - `entity/ModEntities.java`、`entity/RaidParticipant.java`、`entity/NaiKidEntity.java`、`entity/NaiWaEntity.java`、`entity/MilkBubbleEntity.java`、`entity/DounaiEntity.java`（奶娃、奶蛙、奶泡、豆奶交易 NPC 及袭击接口）
   - `command/NailoongAssimilationCommand.java`（OP 调试指令 `/nailoong_assimilation`，含 `freeze` / `erode`）
+  - `raid/DounaiRaid.java`、`raid/DounaiRaidManager.java`、`raid/RaidTargetDounaiGoal.java`、`command/NailoongRaidCommand.java`（豆奶袭击战：波次、BossBar、仇恨中枢、结算与 `/nailoong_raid` 调试指令）
   - `client/model/NaiGemArmorModel.java`、`client/model/NaiKidModel.java`、`client/model/NaiWaModel.java`、`client/model/DounaiModel.java`（二阶宝石盔甲、奶娃、放大版奶块奶蛙与豆奶 3D 模型）
   - `client/render/NaiGemArmorRenderer.java`、`client/render/NaiKidRenderer.java`、`client/render/NaiWaRenderer.java`、`client/render/MilkBubbleRenderer.java`、`client/render/DounaiRenderer.java`（双 Pass 晶体渲染与四只实体渲染器）
   - `client/screen/DounaiTradeScreen.java`、`screen/ModScreenHandlers.java`、`screen/DounaiScreenData.java`、`screen/DounaiTradeScreenHandler.java`、`network/DounaiNetworking.java`、`trade/DounaiTradeOffer.java`、`trade/DounaiTradeOffers.java`（豆奶专属 5 级交易 UI、货单配置、网络同步与开赌校验）
@@ -106,13 +112,13 @@
   - `mixin/ExampleMixin.java`、`mixin/PlayerEntityMixin.java`（常规死亡护甲灵魂绑定免掉落）、`mixin/PlayerEntityRendererMixin.java`（客户端按槽位隐藏原版肢体与第一人称晶体手臂替换）、`mixin/AbstractInventoryScreenMixin.java`、`mixin/DrawContextInvoker.java`（纯客户端状态栏文本与 Tooltip 动画接管）
   - `item/ModItems.java`、`item/ModItemGroups.java`、`item/ModToolMaterials.java`、`item/ModArmorMaterials.java`、`item/NailoongBlockItem.java`、`item/AntiAssimilationPotionItem.java`、`item/RaidTriggerDrinkItem.java`、`item/LetsGambleItem.java`
   - `block/ModBlocks.java`、`block/NailoongBlock.java`、`block/NailoongOreBlock.java`、`block/NailoongGemOreBlock.java`、`block/NailoongChunksBlock.java`
-  - `sound/ModSounds.java`、`client/sound/NailoongMiningSoundInstance.java`、`client/sound/NaiWaLaughSoundInstance.java`
+  - `sound/ModSounds.java`、`client/sound/NailoongMiningSoundInstance.java`、`client/sound/NaiWaLaughSoundInstance.java`、`client/sound/DounaiRaidBgmSoundInstance.java`
   - `util/ModTags.java`
   - `world/ModWorldGeneration.java`、`world/DounaiVillageSpawner.java`、`world/DounaiVillageSpawnState.java`
 - **客户端与 Mixin 配置（`src/main/resources/`）**：
   - `fabric.mod.json`、`nailoong.mixins.json`
   - `assets/nailoong/`：
-    - `sounds.json`、`sounds/wow.ogg`、`sounds/nai_block_sound.ogg`、`sounds/en.ogg`、`sounds/wow_gem.ogg`、`sounds/nai_wa_laugh.ogg`、`sounds/fuck.ogg`、`sounds/joke.ogg`、`sounds/true.ogg`、`sounds/flase.ogg`
+    - `sounds.json`、`sounds/wow.ogg`、`sounds/nai_block_sound.ogg`、`sounds/en.ogg`、`sounds/wow_gem.ogg`、`sounds/nai_wa_laugh.ogg`、`sounds/fuck.ogg`、`sounds/joke.ogg`、`sounds/true.ogg`、`sounds/flase.ogg`、`sounds/attack.ogg`
     - `blockstates/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`
     - `models/block/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`
     - `models/item/`：`nailoong_block.json`、`nailoong_gem.json`、`nailoong_gem_shard.json`、`raw_nailoong_egg.json`、`nailoong_egg.json`、`yellow_peach.json`、`anti_assimilation_potion_{1,2,3}.json`、`dounai_raid_brew.json`、`lets_gamble.json`、`nai_kid_spawn_egg.json`、`nai_wa_spawn_egg.json`、`dounai_spawn_egg.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.json`
@@ -152,7 +158,7 @@
 - [x] v1.3.0 批次 1：底层同化扩展（移除发光 7 选 1 诅咒池与老档兼容、`freezeTicks`、2.5 秒普攻 ICD、防逃课「奶气侵染」）、状态栏自定义效果「回归主的怀抱」流光循环动效与 6 件新物品（三阶抗同化药剂、奶龙宝石碎块、袭击触发饮品、让我们开赌吧）（已完成构建与 `runClient` 实测验收）。
 - [x] v1.3.0 批次 2：新增普通怪「奶娃」与精英怪「奶蛙」（建模、AI 行为、同化技能、掉落表、自然生成及同化处决死亡彩蛋，并完成全链路数值平衡调优与文档同步）。
 - [x] v1.3.0 批次 3：新增村庄持久化交易者「豆奶」、独立固定 5 级升级交易 UI、「让我们开赌吧」概率免单开赌机制、假交易彩蛋与 4 项配套音效（已完成构建与 `runClient` 实测验收）。
-- [ ] v1.3.0 批次 4：新增「豆奶袭击战」（独立世界级袭击管理器、专属 BossBar、3 波递进刷怪、豆奶热豆奶泼洒自保与存活奖励）。
+- [x] v1.3.0 批次 4：新增「豆奶袭击战」（独立世界级袭击管理器、专属 BossBar、3 波递进刷怪、豆奶热豆奶泼洒自保与存活奖励）。
 - [ ] v1.3.0 批次 5：新增战宠「奶狗」与复用 `models/archive/nailoong_ore.bbmodel` 的 3×3 奶块平台孵化蛋方块（升温孵化、黄桃驯服、奶凶护驾与奶蛙高亮标记）。
 
 ## 远期灵感池（v1.4.0+，当前分支严禁提前实施）

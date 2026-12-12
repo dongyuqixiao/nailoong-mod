@@ -47,6 +47,10 @@
       "nailoong:true"
     ]
   },
+  "dounai_raid_bgm": {
+    "subtitle": "sounds.nailoong.dounai_raid_bgm",
+    "sounds": [{ "name": "nailoong:attack", "stream": true }]
+  },
   "dounai_gamble_lose": {
     "subtitle": "sounds.nailoong.dounai_gamble_lose",
     "sounds": [

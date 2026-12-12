@@ -80,6 +80,7 @@ public class DounaiEntity extends PathAwareEntity {
 
 	private int actionTicks = 0;
 	private int hotSplashCooldownTicks = 0;
+	private int lastWarnAge = -1000;
 
 	public DounaiEntity(EntityType<? extends PathAwareEntity> entityType, World world) {
 		super(entityType, world);
@@ -220,9 +221,16 @@ public class DounaiEntity extends PathAwareEntity {
 	@Override
 	public boolean damage(DamageSource source, float amount) {
 		boolean damaged = super.damage(source, amount);
-		if (damaged && !this.getWorld().isClient && this.isInActiveRaid() && this.hotSplashCooldownTicks <= 0) {
-			if (source.getAttacker() instanceof HostileEntity) {
+		if (damaged && !this.getWorld().isClient && this.isInActiveRaid() && source.getAttacker() instanceof HostileEntity) {
+			if (this.hotSplashCooldownTicks <= 0) {
 				triggerHotSoymilkSplash();
+			}
+			if (this.age - this.lastWarnAge >= 60) {
+				this.lastWarnAge = this.age;
+				Text warn = Text.translatable("message.nailoong.raid.dounai_attacked").formatted(Formatting.RED);
+				for (PlayerEntity p : this.getWorld().getEntitiesByClass(PlayerEntity.class, this.getBoundingBox().expand(48.0), p -> p.isAlive() && !p.isSpectator())) {
+					p.sendMessage(warn, true);
+				}
 			}
 		}
 		return damaged;

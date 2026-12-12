@@ -4,6 +4,8 @@ import com.yuqixiaodong.nailong.assimilation.NailoongAssimilationManager;
 import com.yuqixiaodong.nailong.attachment.ModAttachments;
 import com.yuqixiaodong.nailong.block.ModBlocks;
 import com.yuqixiaodong.nailong.command.NailoongAssimilationCommand;
+import com.yuqixiaodong.nailong.command.NailoongRaidCommand;
+import com.yuqixiaodong.nailong.raid.DounaiRaidManager;
 import com.yuqixiaodong.nailong.effect.ModStatusEffects;
 import com.yuqixiaodong.nailong.entity.ModEntities;
 import com.yuqixiaodong.nailong.item.ModArmorMaterials;
@@ -49,6 +51,8 @@ public class Nailoong implements ModInitializer {
 		DounaiVillageSpawner.register();
 		NailoongAssimilationManager.register();
 		NailoongAssimilationCommand.register();
+		DounaiRaidManager.register();
+		NailoongRaidCommand.register();
 		LOGGER.info("Hello Fabric world!");
 	}
 

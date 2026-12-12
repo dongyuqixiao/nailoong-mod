@@ -158,8 +158,38 @@ public class NaiWaEntity extends HostileEntity implements RaidParticipant {
 		this.goalSelector.add(6, new LookAtEntityGoal(this, PlayerEntity.class, 10.0f));
 		this.goalSelector.add(7, new LookAroundGoal(this));
 
-		this.targetSelector.add(1, new RevengeGoal(this));
-		this.targetSelector.add(2, new ActiveTargetGoal<>(this, PlayerEntity.class, true));
+		this.targetSelector.add(1, new com.yuqixiaodong.nailong.raid.RaidTargetDounaiGoal<>(this));
+		this.targetSelector.add(2, new RevengeGoal(this) {
+			@Override
+			public boolean canStart() {
+				return !NaiWaEntity.this.hasLivingRaidDounai() && super.canStart();
+			}
+
+			@Override
+			public boolean shouldContinue() {
+				return !NaiWaEntity.this.hasLivingRaidDounai() && super.shouldContinue();
+			}
+		});
+		this.targetSelector.add(3, new ActiveTargetGoal<PlayerEntity>(this, PlayerEntity.class, true) {
+			@Override
+			public boolean canStart() {
+				return !NaiWaEntity.this.hasLivingRaidDounai() && super.canStart();
+			}
+
+			@Override
+			public boolean shouldContinue() {
+				return !NaiWaEntity.this.hasLivingRaidDounai() && super.shouldContinue();
+			}
+		});
+	}
+
+	public boolean hasLivingRaidDounai() {
+		return com.yuqixiaodong.nailong.raid.DounaiRaidManager.hasLivingRaidDounai(this);
+	}
+
+	@Override
+	public boolean canImmediatelyDespawn(double distanceSquared) {
+		return !this.isRaidMember() && super.canImmediatelyDespawn(distanceSquared);
 	}
 
 	public byte getSkillState() {
@@ -191,9 +221,6 @@ public class NaiWaEntity extends HostileEntity implements RaidParticipant {
 	@Override
 	public void setRaidMember(boolean raidMember) {
 		this.dataTracker.set(RAID_MEMBER, raidMember);
-		if (raidMember) {
-			this.setPersistent();
-		}
 	}
 
 	@Override

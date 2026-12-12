@@ -49,6 +49,7 @@ public final class DounaiNetworking {
 		PayloadTypeRegistry.playC2S().register(ExecuteTradeC2SPayload.ID, ExecuteTradeC2SPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(GambleTradeC2SPayload.ID, GambleTradeC2SPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(DounaiSyncStateS2CPayload.ID, DounaiSyncStateS2CPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(RaidBgmPayload.ID, RaidBgmPayload.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(SelectTradeC2SPayload.ID, (payload, context) ->
 			context.server().execute(() -> handleSelect(context.player(), payload.syncId(), payload.tradeIndex()))
@@ -338,6 +339,19 @@ public final class DounaiNetworking {
 				tradeIndex
 			)
 		);
+	}
+
+	public record RaidBgmPayload(boolean active) implements CustomPayload {
+		public static final Id<RaidBgmPayload> ID = new Id<>(Nailoong.id("raid_bgm"));
+		public static final PacketCodec<RegistryByteBuf, RaidBgmPayload> CODEC = PacketCodec.tuple(
+			PacketCodecs.BOOL, RaidBgmPayload::active,
+			RaidBgmPayload::new
+		);
+
+		@Override
+		public Id<? extends CustomPayload> getId() {
+			return ID;
+		}
 	}
 
 	public record SelectTradeC2SPayload(int syncId, int tradeIndex) implements CustomPayload {

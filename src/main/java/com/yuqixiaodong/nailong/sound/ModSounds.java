@@ -13,6 +13,7 @@ public class ModSounds {
 	public static final SoundEvent WOW_GEM = registerSoundEvent("wow_gem");
 	public static final SoundEvent NAI_WA_LAUGH = registerSoundEvent("nai_wa_laugh");
 	public static final SoundEvent DOUNAI_RAID_START = registerSoundEvent("dounai_raid_start");
+	public static final SoundEvent DOUNAI_RAID_BGM = registerSoundEvent("dounai_raid_bgm");
 	public static final SoundEvent DOUNAI_JOKE = registerSoundEvent("dounai_joke");
 	public static final SoundEvent DOUNAI_GAMBLE_WIN = registerSoundEvent("dounai_gamble_win");
 	public static final SoundEvent DOUNAI_GAMBLE_LOSE = registerSoundEvent("dounai_gamble_lose");

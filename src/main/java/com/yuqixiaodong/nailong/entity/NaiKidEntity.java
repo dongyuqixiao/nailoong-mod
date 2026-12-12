@@ -145,18 +145,30 @@ public class NaiKidEntity extends HostileEntity implements RaidParticipant {
 		this.goalSelector.add(6, new LookAtEntityGoal(this, PlayerEntity.class, 8.0f));
 		this.goalSelector.add(7, new LookAroundGoal(this));
 
-		this.targetSelector.add(1, new RevengeGoal(this) {
+		this.targetSelector.add(1, new com.yuqixiaodong.nailong.raid.RaidTargetDounaiGoal<>(this));
+		this.targetSelector.add(2, new RevengeGoal(this) {
 			@Override
 			public boolean canStart() {
-				return !(this.mob.getAttacker() instanceof PlayerEntity) && super.canStart();
+				return !NaiKidEntity.this.hasLivingRaidDounai()
+					&& !(this.mob.getAttacker() instanceof PlayerEntity) && super.canStart();
 			}
 
 			@Override
 			public boolean shouldContinue() {
-				return !(this.mob.getAttacker() instanceof PlayerEntity) && super.shouldContinue();
+				return !NaiKidEntity.this.hasLivingRaidDounai()
+					&& !(this.mob.getAttacker() instanceof PlayerEntity) && super.shouldContinue();
 			}
 		});
-		this.targetSelector.add(2, new NaiKidTargetPlayerGoal(this));
+		this.targetSelector.add(3, new NaiKidTargetPlayerGoal(this));
+	}
+
+	public boolean hasLivingRaidDounai() {
+		return com.yuqixiaodong.nailong.raid.DounaiRaidManager.hasLivingRaidDounai(this);
+	}
+
+	@Override
+	public boolean canImmediatelyDespawn(double distanceSquared) {
+		return !this.isRaidMember() && super.canImmediatelyDespawn(distanceSquared);
 	}
 
 	public byte getActionState() {
@@ -228,9 +240,6 @@ public class NaiKidEntity extends HostileEntity implements RaidParticipant {
 	@Override
 	public void setRaidMember(boolean raidMember) {
 		this.dataTracker.set(RAID_MEMBER, raidMember);
-		if (raidMember) {
-			this.setPersistent();
-		}
 	}
 
 	@Override
@@ -339,6 +348,9 @@ public class NaiKidEntity extends HostileEntity implements RaidParticipant {
 	}
 
 	private void tickAnger() {
+		if (this.hasLivingRaidDounai()) {
+			return; // raid aggro hub owns targeting
+		}
 		if (!this.hasAngerTime()) {
 			if (this.isAngry()) {
 				this.dataTracker.set(IS_ANGRY, false);
@@ -377,7 +389,9 @@ public class NaiKidEntity extends HostileEntity implements RaidParticipant {
 		if (damaged && amount > 0.0f && !this.getWorld().isClient) {
 			if (source.getAttacker() instanceof PlayerEntity player && !player.isCreative() && !player.isSpectator()) {
 				this.angerAt(player);
-				this.broadcastGroupAnger(player);
+				if (!this.isRaidMember()) {
+					this.broadcastGroupAnger(player);
+				}
 			} else if (this.getActionState() == ACTION_ADMIRE) {
 				this.finishAction();
 			}
@@ -681,7 +695,7 @@ public class NaiKidEntity extends HostileEntity implements RaidParticipant {
 
 		@Override
 		public boolean canStart() {
-			if (!super.canStart()) {
+			if (this.naiKid.hasLivingRaidDounai() || !super.canStart()) {
 				return false;
 			}
 			if (this.targetEntity instanceof PlayerEntity player && this.naiKid.isFriendlyTo(player)) {
