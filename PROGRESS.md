@@ -4,7 +4,7 @@
 - **目标版本**：Minecraft `1.21.1` + Fabric API（PCL2 测试环境：Fabric Loader `0.20.1` + Fabric API `0.116.19`）+ Yarn `1.21.1+build.3` + Java `21`
 - **Mod ID / Java 包名**：`nailoong`（资源命名空间）/ `com.yuqixiaodong.nailong`（源码包路径）
 - **GitHub 仓库**：`https://github.com/dongyuqixiao/nailoong-mod.git`（`main` 分支）
-- **当前成品包**：`build/libs/nailoong-1.2.0.jar`
+- **当前成品包**：`build/libs/nailoong-2.0.0.jar`
 
 ## 已完成内容（v1.0.0 基线）
 - **物品**：`nailoong:nailoong_gem`（奶龙宝石 / Nailoong Gem，注册于 `ModItems.java`，已加入原版原材料创造栏）。
@@ -73,7 +73,8 @@
   - **`256×256` 高清双分离贴图**：新增 `textures/models/armor/nailoong_gem_armor_inner.png`（不透明晶核/珠光欧泊/深焦糖爪脚 + `0/255` 二值裁切翡翠双眼与微笑）与 `nailoong_gem_armor_shell.png`（蜂蜜金与暖琥珀菱形多切面晶体外壳，`alpha ≈ 174..222`），彻底消除 mipmap 渗色与矩形深棕横纹。
 - **发布、文档与 CI 收尾**：`v1.2.0` 已打 Tag 并发布 GitHub Release（`d6fe27e`）；`README.md` 已重写为面向玩家的纯中文文档（`472c83a`）；`.github/workflows/build.yml` 已修正 JDK 21、接入 `gradle/actions/setup-gradle@v4` 缓存与 Google Maven Central 镜像绕开 429 限流并验证构建全绿（`286625b`）。
 
-## 已完成内容（v1.3.0 进行中）
+## 已完成基线（v2.0.0，已发布）
+- **版本封板说明**：原 v1.3.0 批次 1~4 合并定版，正式作为 **v2.0.0** 大版本发布。
 - **批次 1：底层同化扩展 + 状态栏「回归主的怀抱」彩色动效 + 6 件新物品与配方**（已完成构建与 `runClient` 实测验收）：
   - **底层同化精简与兼容**：负面池移除 `StatusEffects.GLOWING` 精简为 7 选 1；`AssimilationData` 扩展 `freezeTicks`（`optionalFieldOf("freeze_ticks", 0)` 向后兼容 v1.2.0 老存档）并在构造器静默清洗残留 `minecraft:glowing`。
   - **冷却冻结与防逃课接口**：`NailoongAssimilationManager` 新增服务端内存态 `50 ticks`（2.5 秒）全局近战普攻 ICD（附断线/停服自动清理）、`applyFreezeTicks`（`Math.max` 保底刷新）、`setFreezeTicks` 与公共侵蚀入口 `addAssimilationTicks(...)`；穿齐二阶甲且未冻结时复用跨阶段压栈与处决判定，未穿齐时叠加 15 秒「奶气侵染」满 3 层引爆 `6.0f` 魔法伤害 + 2 秒缓慢 II + 提示音与 ActionBar 提示。
@@ -159,7 +160,7 @@
 - [x] v1.3.0 批次 2：新增普通怪「奶娃」与精英怪「奶蛙」（建模、AI 行为、同化技能、掉落表、自然生成及同化处决死亡彩蛋，并完成全链路数值平衡调优与文档同步）。
 - [x] v1.3.0 批次 3：新增村庄持久化交易者「豆奶」、独立固定 5 级升级交易 UI、「让我们开赌吧」概率免单开赌机制、假交易彩蛋与 4 项配套音效（已完成构建与 `runClient` 实测验收）。
 - [x] v1.3.0 批次 4：新增「豆奶袭击战」（独立世界级袭击管理器、专属 BossBar、3 波递进刷怪、豆奶热豆奶泼洒自保与存活奖励）。
-- [ ] v1.3.0 批次 5：新增战宠「奶狗」与复用 `models/archive/nailoong_ore.bbmodel` 的 3×3 奶块平台孵化蛋方块（升温孵化、黄桃驯服、奶凶护驾与奶蛙高亮标记）。
+- [ ] v2.1.0（原 v1.3.0 批次 5 顺延）：新增战宠「奶狗」、复用 `models/archive/nailoong_ore.bbmodel` 的 3×3 奶块平台孵化蛋方块（升温孵化、黄桃驯服、奶凶护驾与奶蛙高亮标记）及豆奶 Lv.4 实装。
 
 ## 远期灵感池（v1.4.0+，当前分支严禁提前实施）
 - 说明：`v1.3.0` 完整设计蓝图、数值平衡与五批次开发拆分已转入 `docs/v1.3.0_plan.md`。
