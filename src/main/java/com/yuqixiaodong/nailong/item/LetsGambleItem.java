@@ -21,5 +21,6 @@ public class LetsGambleItem extends Item {
 	@Override
 	public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
 		tooltip.add(Text.translatable("tooltip.nailoong.lets_gamble").formatted(Formatting.LIGHT_PURPLE));
+		tooltip.add(Text.translatable("tooltip.nailoong.lets_gamble.flavor").formatted(Formatting.GOLD, Formatting.ITALIC));
 	}
 }

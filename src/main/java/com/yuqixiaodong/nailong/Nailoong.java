@@ -5,6 +5,7 @@ import com.yuqixiaodong.nailong.attachment.ModAttachments;
 import com.yuqixiaodong.nailong.block.ModBlocks;
 import com.yuqixiaodong.nailong.command.NailoongAssimilationCommand;
 import com.yuqixiaodong.nailong.effect.ModStatusEffects;
+import com.yuqixiaodong.nailong.entity.ModEntities;
 import com.yuqixiaodong.nailong.item.ModArmorMaterials;
 import com.yuqixiaodong.nailong.item.ModItemGroups;
 import com.yuqixiaodong.nailong.item.ModItems;
@@ -34,6 +35,7 @@ public class Nailoong implements ModInitializer {
 		ModSounds.registerModSounds();
 		ModAttachments.registerModAttachments();
 		ModStatusEffects.registerModStatusEffects();
+		ModEntities.registerModEntities();
 		ModArmorMaterials.registerModArmorMaterials();
 		ModItems.registerModItems();
 		ModBlocks.registerModBlocks();

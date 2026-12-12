@@ -6,8 +6,16 @@ import com.yuqixiaodong.nailong.block.NailoongBlock;
 import com.yuqixiaodong.nailong.block.NailoongGemOreBlock;
 import com.yuqixiaodong.nailong.block.NailoongOreBlock;
 import com.yuqixiaodong.nailong.client.model.NaiGemArmorModel;
+import com.yuqixiaodong.nailong.client.model.NaiKidModel;
+import com.yuqixiaodong.nailong.client.model.NaiWaModel;
+import com.yuqixiaodong.nailong.client.render.MilkBubbleRenderer;
 import com.yuqixiaodong.nailong.client.render.NaiGemArmorRenderer;
+import com.yuqixiaodong.nailong.client.render.NaiKidRenderer;
+import com.yuqixiaodong.nailong.client.render.NaiWaRenderer;
+import com.yuqixiaodong.nailong.client.sound.NaiWaLaughSoundInstance;
 import com.yuqixiaodong.nailong.client.sound.NailoongMiningSoundInstance;
+import com.yuqixiaodong.nailong.entity.ModEntities;
+import com.yuqixiaodong.nailong.entity.NaiWaEntity;
 import com.yuqixiaodong.nailong.item.ModItems;
 import com.yuqixiaodong.nailong.sound.ModSounds;
 import net.fabricmc.api.ClientModInitializer;
@@ -16,6 +24,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -35,8 +44,10 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class NailoongClient implements ClientModInitializer {
@@ -64,6 +75,7 @@ public class NailoongClient implements ClientModInitializer {
 	private static final int GEM_ORE_VISION_COOLDOWN_TICKS = 900;
 	private static int gemOreVisionCooldownTicks = 0;
 	private static final Set<BlockPos> seenGemOrePositions = new HashSet<>();
+	private static final Map<Integer, NaiWaLaughSoundInstance> activeLaughSounds = new HashMap<>();
 
 	@Override
 	public void onInitializeClient() {
@@ -75,6 +87,21 @@ public class NailoongClient implements ClientModInitializer {
 		NailoongOreBlock.onClientPlacedCallback = pos -> seenOrePositions.add(pos.toImmutable());
 		NailoongGemOreBlock.onClientPlacedCallback = pos -> seenGemOrePositions.add(pos.toImmutable());
 		EntityModelLayerRegistry.registerModelLayer(NaiGemArmorModel.LAYER, NaiGemArmorModel::getTexturedModelData);
+		EntityModelLayerRegistry.registerModelLayer(NaiKidModel.LAYER, NaiKidModel::getTexturedModelData);
+		EntityModelLayerRegistry.registerModelLayer(NaiWaModel.LAYER, NaiWaModel::getTexturedModelData);
+		EntityRendererRegistry.register(ModEntities.NAI_KID, NaiKidRenderer::new);
+		EntityRendererRegistry.register(ModEntities.NAI_WA, NaiWaRenderer::new);
+		EntityRendererRegistry.register(ModEntities.MILK_BUBBLE, MilkBubbleRenderer::new);
+		NaiWaEntity.onClientStartLaughingCallback = entity -> {
+			MinecraftClient client = MinecraftClient.getInstance();
+			NaiWaLaughSoundInstance previous = activeLaughSounds.remove(entity.getId());
+			if (previous != null) {
+				client.getSoundManager().stop(previous);
+			}
+			NaiWaLaughSoundInstance sound = new NaiWaLaughSoundInstance(entity);
+			activeLaughSounds.put(entity.getId(), sound);
+			client.getSoundManager().play(sound);
+		};
 		ArmorRenderer.register(
 			NaiGemArmorRenderer.INSTANCE,
 			ModItems.NAILOONG_GEM_HELMET,
@@ -106,6 +133,7 @@ public class NailoongClient implements ClientModInitializer {
 	private static void onEndClientTick(MinecraftClient client) {
 		if (client.player == null || client.world == null || client.interactionManager == null) {
 			stopMiningSound(client);
+			stopAllLaughSounds(client);
 			wasNailoongVisible = false;
 			visionCheckTickCounter = 0;
 			visionCooldownTicks = 0;
@@ -117,6 +145,7 @@ public class NailoongClient implements ClientModInitializer {
 			return;
 		}
 		if (client.world != lastVisionWorld) {
+			stopAllLaughSounds(client);
 			lastVisionWorld = client.world;
 			wasNailoongVisible = false;
 			seenOrePositions.clear();
@@ -127,8 +156,23 @@ public class NailoongClient implements ClientModInitializer {
 			return;
 		}
 
+		activeLaughSounds.entrySet().removeIf(entry -> {
+			NaiWaLaughSoundInstance sound = entry.getValue();
+			if (sound.isDone() || !sound.isEntityStillLaughing()) {
+				client.getSoundManager().stop(sound);
+				return true;
+			}
+			return false;
+		});
 		updateMiningSound(client);
 		updateVisionSounds(client);
+	}
+
+	private static void stopAllLaughSounds(MinecraftClient client) {
+		for (NaiWaLaughSoundInstance sound : activeLaughSounds.values()) {
+			client.getSoundManager().stop(sound);
+		}
+		activeLaughSounds.clear();
 	}
 
 	private static void updateMiningSound(MinecraftClient client) {

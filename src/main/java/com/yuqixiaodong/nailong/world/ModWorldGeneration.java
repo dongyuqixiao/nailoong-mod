@@ -1,8 +1,11 @@
 package com.yuqixiaodong.nailong.world;
 
 import com.yuqixiaodong.nailong.Nailoong;
+import com.yuqixiaodong.nailong.entity.ModEntities;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnGroup;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.world.gen.GenerationStep;
@@ -52,6 +55,16 @@ public class ModWorldGeneration {
 			BiomeSelectors.foundInOverworld(),
 			GenerationStep.Feature.UNDERGROUND_ORES,
 			NAILOONG_GEM_ORE_LARGE_KEY
+		);
+
+		// 仅奶娃在主世界刷僵尸生物群系的夜晚与洞穴自然刷新（严禁给奶蛙加任何野外刷新）
+		BiomeModifications.addSpawn(
+			BiomeSelectors.foundInOverworld().and(BiomeSelectors.spawnsOneOf(EntityType.ZOMBIE)),
+			SpawnGroup.MONSTER,
+			ModEntities.NAI_KID,
+			55,
+			1,
+			3
 		);
 	}
 }

@@ -1,6 +1,7 @@
 package com.yuqixiaodong.nailong.item;
 
 import com.yuqixiaodong.nailong.Nailoong;
+import com.yuqixiaodong.nailong.entity.ModEntities;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.component.type.FoodComponent;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -12,6 +13,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroups;
 import net.minecraft.item.PickaxeItem;
 import net.minecraft.item.ShovelItem;
+import net.minecraft.item.SpawnEggItem;
 import net.minecraft.item.SwordItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -40,7 +42,7 @@ public class ModItems {
 		"anti_assimilation_potion_1",
 		new AntiAssimilationPotionItem(
 			new Item.Settings().maxCount(16),
-			1800,
+			1200,
 			0,
 			160,
 			"tooltip.nailoong.anti_assimilation_potion_1"
@@ -50,7 +52,7 @@ public class ModItems {
 		"anti_assimilation_potion_2",
 		new AntiAssimilationPotionItem(
 			new Item.Settings().maxCount(8),
-			6000,
+			4800,
 			0,
 			240,
 			"tooltip.nailoong.anti_assimilation_potion_2"
@@ -60,8 +62,8 @@ public class ModItems {
 		"anti_assimilation_potion_3",
 		new AntiAssimilationPotionItem(
 			new Item.Settings().maxCount(4),
-			12000,
-			3600,
+			9600,
+			3000,
 			500,
 			"tooltip.nailoong.anti_assimilation_potion_3"
 		)
@@ -73,6 +75,14 @@ public class ModItems {
 	public static final Item LETS_GAMBLE = registerItem(
 		"lets_gamble",
 		new LetsGambleItem(new Item.Settings())
+	);
+	public static final Item NAI_KID_SPAWN_EGG = registerItem(
+		"nai_kid_spawn_egg",
+		new SpawnEggItem(ModEntities.NAI_KID, 0xF7DF7C, 0x3D4A2E, new Item.Settings())
+	);
+	public static final Item NAI_WA_SPAWN_EGG = registerItem(
+		"nai_wa_spawn_egg",
+		new SpawnEggItem(ModEntities.NAI_WA, 0xF5B91C, 0x4E8E43, new Item.Settings())
 	);
 
 	public static final Item NAILOONG_EGG_SWORD = registerItem(
@@ -240,6 +250,11 @@ public class ModItems {
 			entries.add(NAILOONG_GEM_CHESTPLATE);
 			entries.add(NAILOONG_GEM_LEGGINGS);
 			entries.add(NAILOONG_GEM_BOOTS);
+		});
+
+		ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> {
+			entries.add(NAI_KID_SPAWN_EGG);
+			entries.add(NAI_WA_SPAWN_EGG);
 		});
 	}
 }
