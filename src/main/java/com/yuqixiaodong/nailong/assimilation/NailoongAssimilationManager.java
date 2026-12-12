@@ -3,15 +3,19 @@ package com.yuqixiaodong.nailong.assimilation;
 import com.yuqixiaodong.nailong.Nailoong;
 import com.yuqixiaodong.nailong.attachment.AssimilationData;
 import com.yuqixiaodong.nailong.attachment.ModAttachments;
+import com.yuqixiaodong.nailong.effect.ModStatusEffects;
 import com.yuqixiaodong.nailong.item.ModItems;
 import com.yuqixiaodong.nailong.sound.ModSounds;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.UnbreakableComponent;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.enchantment.Enchantments;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.damage.DamageType;
 import net.minecraft.entity.effect.StatusEffect;
@@ -33,13 +37,32 @@ import net.minecraft.world.GameRules;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("UnstableApiUsage")
 public class NailoongAssimilationManager {
 	public static final int TICKS_PER_STAGE = 6000;
 	public static final int MAX_CURSE_STACK = 4;
 	public static final int EXECUTION_TICKS = 30000;
+	public static final int MELEE_ICD_TICKS = 50;
+	public static final int NAI_TAINT_DURATION_TICKS = 300;
+	public static final float NAI_TAINT_DETONATION_DAMAGE = 6.0f;
+	public static final int NAI_TAINT_SLOWNESS_TICKS = 40;
+
+	public enum ErosionOutcome {
+		APPLIED,
+		BLOCKED_BY_ICD,
+		BLOCKED_BY_FREEZE,
+		TAINT_STACKED,
+		TAINT_DETONATED,
+		IGNORED
+	}
+
+	private static final Map<UUID, Long> MELEE_ASSIMILATION_ICD_UNTIL_TICK = new ConcurrentHashMap<>();
 
 	public static final RegistryKey<DamageType> ASSIMILATION_DAMAGE_TYPE = RegistryKey.of(
 		RegistryKeys.DAMAGE_TYPE,
@@ -58,7 +81,7 @@ public class NailoongAssimilationManager {
 	private static final Identifier DARKNESS_ID = idOf(StatusEffects.DARKNESS);
 	private static final Identifier HUNGER_ID = idOf(StatusEffects.HUNGER);
 
-	// 8 选 1 不重复负面池
+	// 7 选 1 不重复负面池（已移除发光 GLOWING）
 	private static final List<Identifier> CURSE_POOL = List.of(
 		idOf(StatusEffects.SLOWNESS),
 		idOf(StatusEffects.MINING_FATIGUE),
@@ -66,7 +89,6 @@ public class NailoongAssimilationManager {
 		HUNGER_ID,
 		NAUSEA_ID,
 		DARKNESS_ID,
-		idOf(StatusEffects.GLOWING),
 		POISON_ID
 	);
 
@@ -81,10 +103,19 @@ public class NailoongAssimilationManager {
 			}
 		});
 
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+			MELEE_ASSIMILATION_ICD_UNTIL_TICK.remove(handler.getPlayer().getUuid())
+		);
+
+		ServerLifecycleEvents.SERVER_STOPPING.register(server ->
+			MELEE_ASSIMILATION_ICD_UNTIL_TICK.clear()
+		);
+
 		ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
 			AssimilationData oldData = oldPlayer.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
 			if (!alive && oldData.assimilatedDeath()) {
 				newPlayer.setAttached(ModAttachments.ASSIMILATION_DATA, AssimilationData.EMPTY);
+				MELEE_ASSIMILATION_ICD_UNTIL_TICK.remove(oldPlayer.getUuid());
 			} else {
 				newPlayer.setAttached(ModAttachments.ASSIMILATION_DATA, oldData.withAssimilatedDeath(false));
 			}
@@ -147,20 +178,34 @@ public class NailoongAssimilationManager {
 	}
 
 	private static void tickPlayer(ServerPlayerEntity player) {
-		// 创造/旁观/死亡状态下暂停倒计时、诅咒补回与同化处决
-		if (!player.isAlive() || player.isDead() || player.isCreative() || player.isSpectator()) {
+		if (!player.isAlive() || player.isDead()) {
 			return;
+		}
+
+		// 创造/旁观状态下暂停倒计时、冻结消耗与诅咒补回，仅同步状态栏显示
+		if (player.isCreative() || player.isSpectator()) {
+			syncReturnToMasterEffect(player, false);
+			return;
+		}
+
+		AssimilationData data = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
+		boolean frozen = data.freezeTicks() > 0;
+		if (frozen) {
+			player.setAttached(ModAttachments.ASSIMILATION_DATA, data.withFreezeTicks(data.freezeTicks() - 1));
 		}
 
 		if (isWearingFullGemArmor(player)) {
 			activateGemArmorSet(player);
 			applySetBuffsAndResonance(player);
-			advanceAssimilationTicks(player, 1);
+			if (!frozen) {
+				advanceAssimilationTicks(player, 1);
+			}
 		}
 
-		// 诅咒栈维持与抗牛奶独立于是否穿戴套装（生存/冒险模式存活且栈非空即维持）
+		// 诅咒栈维持、抗牛奶与状态栏同步独立于是否穿戴套装（生存/冒险模式存活即维持）
 		if (player.isAlive() && !player.isDead()) {
 			maintainCurseStack(player);
+			syncReturnToMasterEffect(player, false);
 		}
 	}
 
@@ -274,7 +319,7 @@ public class NailoongAssimilationManager {
 			pushedStage = nextStack.size();
 		}
 
-		AssimilationData updated = new AssimilationData(newTicks, nextStack, data.assimilatedDeath());
+		AssimilationData updated = new AssimilationData(newTicks, nextStack, data.assimilatedDeath(), data.freezeTicks());
 		player.setAttached(ModAttachments.ASSIMILATION_DATA, updated);
 
 		boolean shouldExecute = newTicks >= EXECUTION_TICKS && canAdvanceAssimilation(player);
@@ -286,11 +331,14 @@ public class NailoongAssimilationManager {
 			executeAssimilationDeath(player);
 			return player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
 		}
+		if (ticksToAdd > 1 || pushedStage > 0) {
+			syncReturnToMasterEffect(player, true);
+		}
 		return updated;
 	}
 
 	/**
-	 * 供后续减时道具及测试指令调用的 LIFO 诅咒栈回滚接口。
+	 * 供减时道具及测试指令调用的 LIFO 诅咒栈回滚接口。
 	 */
 	public static AssimilationData reduceAssimilationTicks(ServerPlayerEntity player, int ticksToReduce) {
 		AssimilationData data = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
@@ -309,7 +357,162 @@ public class NailoongAssimilationManager {
 
 		AssimilationData updated = data.withReduced(newTicks, trimmed);
 		player.setAttached(ModAttachments.ASSIMILATION_DATA, updated);
+		syncReturnToMasterEffect(player, true);
 		return updated;
+	}
+
+	public static AssimilationData applyFreezeTicks(ServerPlayerEntity player, int ticks) {
+		AssimilationData data = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
+		if (player == null || ticks <= 0) {
+			return data;
+		}
+		int newFreeze = Math.max(data.freezeTicks(), ticks);
+		AssimilationData updated = data.withFreezeTicks(newFreeze);
+		player.setAttached(ModAttachments.ASSIMILATION_DATA, updated);
+		syncReturnToMasterEffect(player, true);
+		return updated;
+	}
+
+	public static AssimilationData setFreezeTicks(ServerPlayerEntity player, int ticks) {
+		AssimilationData data = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
+		if (player == null) {
+			return data;
+		}
+		AssimilationData updated = data.withFreezeTicks(Math.max(0, ticks));
+		player.setAttached(ModAttachments.ASSIMILATION_DATA, updated);
+		syncReturnToMasterEffect(player, true);
+		return updated;
+	}
+
+	public static int getRemainingMeleeIcdTicks(ServerPlayerEntity player) {
+		if (player == null || player.getServer() == null) {
+			return 0;
+		}
+		long untilTick = MELEE_ASSIMILATION_ICD_UNTIL_TICK.getOrDefault(player.getUuid(), 0L);
+		long remaining = untilTick - player.getServer().getTicks();
+		return remaining > 0L ? (int) remaining : 0;
+	}
+
+	public static ErosionOutcome addAssimilationTicks(ServerPlayerEntity player, int ticks, boolean applyMeleeIcd) {
+		return addAssimilationTicks(player, ticks, applyMeleeIcd, null);
+	}
+
+	public static ErosionOutcome addAssimilationTicks(
+		ServerPlayerEntity player,
+		int ticks,
+		boolean applyMeleeIcd,
+		@Nullable Entity attacker
+	) {
+		if (player == null || !player.isAlive() || player.isDead() || player.isCreative() || player.isSpectator() || ticks <= 0) {
+			return ErosionOutcome.IGNORED;
+		}
+
+		if (applyMeleeIcd && player.getServer() != null) {
+			long nowTick = player.getServer().getTicks();
+			long untilTick = MELEE_ASSIMILATION_ICD_UNTIL_TICK.getOrDefault(player.getUuid(), 0L);
+			if (nowTick < untilTick) {
+				return ErosionOutcome.BLOCKED_BY_ICD;
+			}
+			MELEE_ASSIMILATION_ICD_UNTIL_TICK.put(player.getUuid(), nowTick + MELEE_ICD_TICKS);
+		}
+
+		if (isWearingFullGemArmor(player)) {
+			AssimilationData data = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
+			if (data.freezeTicks() > 0) {
+				return ErosionOutcome.BLOCKED_BY_FREEZE;
+			}
+			advanceAssimilationTicks(player, ticks);
+			if (player.isAlive() && !player.isDead()) {
+				syncReturnToMasterEffect(player, true);
+			}
+			return ErosionOutcome.APPLIED;
+		}
+
+		// 未穿齐二阶宝石甲防逃课机制：「奶气侵染」15秒叠层，满3层引爆
+		StatusEffectInstance existingTaint = player.getStatusEffect(ModStatusEffects.NAI_TAINT);
+		if (existingTaint == null) {
+			player.addStatusEffect(new StatusEffectInstance(
+				ModStatusEffects.NAI_TAINT,
+				NAI_TAINT_DURATION_TICKS,
+				0,
+				false,
+				true,
+				true
+			));
+			return ErosionOutcome.TAINT_STACKED;
+		}
+		if (existingTaint.getAmplifier() == 0) {
+			player.addStatusEffect(new StatusEffectInstance(
+				ModStatusEffects.NAI_TAINT,
+				NAI_TAINT_DURATION_TICKS,
+				1,
+				false,
+				true,
+				true
+			));
+			return ErosionOutcome.TAINT_STACKED;
+		}
+
+		player.removeStatusEffect(ModStatusEffects.NAI_TAINT);
+		player.damage(player.getDamageSources().magic(), NAI_TAINT_DETONATION_DAMAGE);
+		if (player.isAlive() && !player.isDead()) {
+			player.addStatusEffect(new StatusEffectInstance(
+				StatusEffects.SLOWNESS,
+				NAI_TAINT_SLOWNESS_TICKS,
+				1,
+				false,
+				true,
+				true
+			));
+		}
+		player.getServerWorld().playSound(
+			null,
+			player.getX(),
+			player.getY(),
+			player.getZ(),
+			ModSounds.WOW,
+			SoundCategory.PLAYERS,
+			1.0f,
+			0.75f
+		);
+		player.sendMessage(Text.translatable("message.nailoong.nai_taint.detonate"), true);
+		return ErosionOutcome.TAINT_DETONATED;
+	}
+
+	public static void syncReturnToMasterEffect(ServerPlayerEntity player, boolean forceSync) {
+		if (player == null || !player.isAlive() || player.isDead()) {
+			return;
+		}
+		AssimilationData data = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
+		boolean shouldDisplay = isWearingFullGemArmor(player) || data.assimilationTicks() > 0;
+		StatusEffectInstance existing = player.getStatusEffect(ModStatusEffects.RETURN_TO_MASTER);
+
+		if (!shouldDisplay) {
+			if (existing != null) {
+				player.removeStatusEffect(ModStatusEffects.RETURN_TO_MASTER);
+			}
+			return;
+		}
+
+		int targetAmplifier = Math.min(data.assimilationTicks() / TICKS_PER_STAGE, MAX_CURSE_STACK);
+		int targetDuration = Math.max(1, EXECUTION_TICKS - data.assimilationTicks());
+		boolean needsRefresh = existing == null
+			|| existing.getAmplifier() != targetAmplifier
+			|| (forceSync ? existing.getDuration() != targetDuration : Math.abs(existing.getDuration() - targetDuration) > 25);
+
+		if (needsRefresh) {
+			if (existing != null) {
+				player.removeStatusEffect(ModStatusEffects.RETURN_TO_MASTER);
+			}
+			player.addStatusEffect(new StatusEffectInstance(
+				ModStatusEffects.RETURN_TO_MASTER,
+				targetDuration,
+				targetAmplifier,
+				false,
+				false,
+				true
+			));
+		}
 	}
 
 	public static AssimilationData resetAssimilation(ServerPlayerEntity player) {
@@ -317,7 +520,10 @@ public class NailoongAssimilationManager {
 		for (Identifier curseId : data.curseStack()) {
 			Registries.STATUS_EFFECT.getEntry(curseId).ifPresent(player::removeStatusEffect);
 		}
+		player.removeStatusEffect(ModStatusEffects.NAI_TAINT);
+		MELEE_ASSIMILATION_ICD_UNTIL_TICK.remove(player.getUuid());
 		player.setAttached(ModAttachments.ASSIMILATION_DATA, AssimilationData.EMPTY);
+		syncReturnToMasterEffect(player, true);
 		return AssimilationData.EMPTY;
 	}
 
@@ -337,6 +543,9 @@ public class NailoongAssimilationManager {
 
 		AssimilationData current = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
 		player.setAttached(ModAttachments.ASSIMILATION_DATA, current.withAssimilatedDeath(true));
+		MELEE_ASSIMILATION_ICD_UNTIL_TICK.remove(player.getUuid());
+		player.removeStatusEffect(ModStatusEffects.RETURN_TO_MASTER);
+		player.removeStatusEffect(ModStatusEffects.NAI_TAINT);
 
 		boolean keepInventory = world.getGameRules().getBoolean(GameRules.KEEP_INVENTORY);
 		for (EquipmentSlot slot : ARMOR_SLOTS) {

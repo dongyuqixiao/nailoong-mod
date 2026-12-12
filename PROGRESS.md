@@ -73,16 +73,25 @@
   - **`256×256` 高清双分离贴图**：新增 `textures/models/armor/nailoong_gem_armor_inner.png`（不透明晶核/珠光欧泊/深焦糖爪脚 + `0/255` 二值裁切翡翠双眼与微笑）与 `nailoong_gem_armor_shell.png`（蜂蜜金与暖琥珀菱形多切面晶体外壳，`alpha ≈ 174..222`），彻底消除 mipmap 渗色与矩形深棕横纹。
 - **发布、文档与 CI 收尾**：`v1.2.0` 已打 Tag 并发布 GitHub Release（`d6fe27e`）；`README.md` 已重写为面向玩家的纯中文文档（`472c83a`）；`.github/workflows/build.yml` 已修正 JDK 21、接入 `gradle/actions/setup-gradle@v4` 缓存与 Google Maven Central 镜像绕开 429 限流并验证构建全绿（`286625b`）。
 
+## 已完成内容（v1.3.0 进行中）
+- **批次 1：底层同化扩展 + 状态栏「回归主的怀抱」彩色动效 + 6 件新物品与配方**（已完成构建与 `runClient` 实测验收）：
+  - **底层同化精简与兼容**：负面池移除 `StatusEffects.GLOWING` 精简为 7 选 1；`AssimilationData` 扩展 `freezeTicks`（`optionalFieldOf("freeze_ticks", 0)` 向后兼容 v1.2.0 老存档）并在构造器静默清洗残留 `minecraft:glowing`。
+  - **冷却冻结与防逃课接口**：`NailoongAssimilationManager` 新增服务端内存态 `50 ticks`（2.5 秒）全局近战普攻 ICD（附断线/停服自动清理）、`applyFreezeTicks`（`Math.max` 保底刷新）、`setFreezeTicks` 与公共侵蚀入口 `addAssimilationTicks(...)`；穿齐二阶甲且未冻结时复用跨阶段压栈与处决判定，未穿齐时叠加 15 秒「奶气侵染」满 3 层引爆 `6.0f` 魔法伤害 + 2 秒缓慢 II + 提示音与 ActionBar 提示。
+  - **状态栏效果与流光循环动效**：`effect/ModStatusEffects.java` 注册 `return_to_master`（回归主的怀抱 / `Master's Embrace`）、`dounai_raid_omen`（袭击前兆）与 `nai_taint`（奶气侵染）；「回归主的怀抱」实时同步等级 `I~V` 与距 25 分钟处决倒计时（抗牛奶、降级/减时先移除再添加）；客户端新增 `ReturnToMasterEffectRenderer` / `ReturnToMasterTooltipComponent` 与 `"client"` 数组挂载的 `AbstractInventoryScreenMixin` / `DrawContextInvoker`，同时接管展开栏与窄屏悬停 Tooltip，呈现柔和虹彩流光 + `3.6s` 四拍左→右浮现/定格/消散循环动画。
+  - **6 件新物品、配方与调试指令**：新增 `AntiAssimilationPotionItem`（一/二/三阶抗同化药剂，分别 `-1.5 / -5 / -10 分钟` 且三阶附 `3 分钟` 冻结，独立 CD `8s / 12s / 25s`、不返还空瓶）、`nailoong_gem_shard`（奶龙宝石碎块）、`RaidTriggerDrinkItem`（袭击触发饮品，挂 10 分钟 `dounai_raid_omen` 并返还 1 个玻璃瓶）与 `LetsGambleItem`（让我们开赌吧，带附魔微光）；补齐 3 份 `recipe/` 配方、`16×16` 物品贴图、`18×18` 效果图标与双语译名；`/nailoong_assimilation` 扩展显示冻结秒数并新增 `freeze <seconds>` 与 `erode <seconds> melee|skill`。
+
 ## 关键文件索引
 - **项目文档与 CI 配置**：`RULES.md`、`PROGRESS.md`、`README.md`、`docs/v1.3.0_plan.md`、`.github/workflows/build.yml`
 - **Java 源码（`src/main/java/com/yuqixiaodong/nailong/`）**：
   - `Nailoong.java`（主入口）、`NailoongClient.java`（Cutout/Translucent 渲染、`EntityModelLayerRegistry` 与 `ArmorRenderer` 注册、`ItemTooltipCallback` 动态备注、奶块/宝石矿循环挖掘音与奶块/奶蛋矿/宝石矿三频道视野音效）
-  - `attachment/AssimilationData.java`、`attachment/ModAttachments.java`（Fabric Data Attachment 持久化同化进度与诅咒栈）
-  - `assimilation/NailoongAssimilationManager.java`（套装激活、常驻/工具共鸣、5 阶段 LIFO 诅咒、抗牛奶、减时接口、灵魂绑定移交与同化处决）
-  - `command/NailoongAssimilationCommand.java`（OP 调试指令 `/nailoong_assimilation`）
+  - `attachment/AssimilationData.java`、`attachment/ModAttachments.java`（Fabric Data Attachment 持久化同化进度、冻结 ticks 与诅咒栈）
+  - `assimilation/NailoongAssimilationManager.java`（套装激活、常驻/工具共鸣、7 选 1 LIFO 诅咒、抗牛奶、减时/冻结/普攻 ICD 侵蚀接口、状态栏同步、灵魂绑定移交与同化处决）
+  - `effect/ModStatusEffects.java`（自定义状态效果 `return_to_master`、`dounai_raid_omen`、`nai_taint`）
+  - `command/NailoongAssimilationCommand.java`（OP 调试指令 `/nailoong_assimilation`，含 `freeze` / `erode`）
   - `client/model/NaiGemArmorModel.java`（二阶奶龙宝石盔甲 3D 分部位几何模型）、`client/render/NaiGemArmorRenderer.java`（双 Pass 晶体渲染器与第一人称晶体手臂绘制）
-  - `mixin/ExampleMixin.java`、`mixin/PlayerEntityMixin.java`（常规死亡护甲灵魂绑定免掉落）、`mixin/PlayerEntityRendererMixin.java`（客户端按槽位隐藏原版肢体与第一人称晶体手臂替换）
-  - `item/ModItems.java`、`item/ModItemGroups.java`、`item/ModToolMaterials.java`、`item/ModArmorMaterials.java`、`item/NailoongBlockItem.java`
+  - `client/effect/ReturnToMasterEffectRenderer.java`、`client/effect/ReturnToMasterTooltipComponent.java`（客户端状态栏「回归主的怀抱」彩色流光逐字循环动画渲染与悬停 Tooltip 组件）
+  - `mixin/ExampleMixin.java`、`mixin/PlayerEntityMixin.java`（常规死亡护甲灵魂绑定免掉落）、`mixin/PlayerEntityRendererMixin.java`（客户端按槽位隐藏原版肢体与第一人称晶体手臂替换）、`mixin/AbstractInventoryScreenMixin.java`、`mixin/DrawContextInvoker.java`（纯客户端状态栏文本与 Tooltip 动画接管）
+  - `item/ModItems.java`、`item/ModItemGroups.java`、`item/ModToolMaterials.java`、`item/ModArmorMaterials.java`、`item/NailoongBlockItem.java`、`item/AntiAssimilationPotionItem.java`、`item/RaidTriggerDrinkItem.java`、`item/LetsGambleItem.java`
   - `block/ModBlocks.java`、`block/NailoongBlock.java`、`block/NailoongOreBlock.java`、`block/NailoongGemOreBlock.java`、`block/NailoongChunksBlock.java`
   - `sound/ModSounds.java`、`client/sound/NailoongMiningSoundInstance.java`
   - `util/ModTags.java`
@@ -93,9 +102,10 @@
     - `sounds.json`、`sounds/wow.ogg`、`sounds/nai_block_sound.ogg`、`sounds/en.ogg`、`sounds/wow_gem.ogg`
     - `blockstates/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`
     - `models/block/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`
-    - `models/item/`：`nailoong_block.json`、`nailoong_gem.json`、`raw_nailoong_egg.json`、`nailoong_egg.json`、`yellow_peach.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.json`
+    - `models/item/`：`nailoong_block.json`、`nailoong_gem.json`、`nailoong_gem_shard.json`、`raw_nailoong_egg.json`、`nailoong_egg.json`、`yellow_peach.json`、`anti_assimilation_potion_{1,2,3}.json`、`dounai_raid_brew.json`、`lets_gamble.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.json`
     - `textures/block/`：`nailoong_block.png`、`nailoong_ore.png`、`deepslate_nailoong_ore.png`、`nailoong_gem_ore.png`、`deepslate_nailoong_gem_ore.png`、`nailoong_chunks.png`
-    - `textures/item/`：`nailoong_gem.png`、`nailoong_gem.png.mcmeta`、`raw_nailoong_egg.png`、`nailoong_egg.png`、`yellow_peach.png`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.png`
+    - `textures/item/`：`nailoong_gem.png`、`nailoong_gem.png.mcmeta`、`nailoong_gem_shard.png`、`raw_nailoong_egg.png`、`nailoong_egg.png`、`yellow_peach.png`、`anti_assimilation_potion_{1,2,3}.png`、`dounai_raid_brew.png`、`lets_gamble.png`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.png`
+    - `textures/mob_effect/`：`return_to_master.png`、`dounai_raid_omen.png`、`nai_taint.png`
     - `textures/models/armor/`：`nailoong_egg_layer_{1,2}.png`、`nailoong_gem_layer_{1,2}.png`、`nailoong_gem_armor_{inner,shell}.png`
     - `lang/zh_cn.json`、`lang/en_us.json`
 - **数据包（`src/main/resources/data/`）**：
@@ -105,7 +115,7 @@
   - `nailoong/damage_type/nailoong_assimilation.json`
   - `nailoong/tags/block/`：`incorrect_for_nailoong_egg_tool.json`、`incorrect_for_nailoong_gem_tool.json`、`needs_nailoong_egg_tool.json`
   - `nailoong/loot_table/blocks/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`
-  - `nailoong/recipe/`：`nailoong_block.json`、`nailoong_egg_from_nailoong_block.json`、`nailoong_chunks.json`、`nailoong_egg_from_smelting_raw_nailoong_egg.json`、`nailoong_egg_from_blasting_raw_nailoong_egg.json`、`nailoong_egg_from_smelting_nailoong_ore.json`、`nailoong_egg_from_blasting_nailoong_ore.json`、`nailoong_egg_from_smelting_deepslate_nailoong_ore.json`、`nailoong_egg_from_blasting_deepslate_nailoong_ore.json`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.json` / `*_smithing.json`
+  - `nailoong/recipe/`：`nailoong_block.json`、`nailoong_egg_from_nailoong_block.json`、`nailoong_chunks.json`、`nailoong_gem_from_shards.json`、`anti_assimilation_potion_3.json`、`dounai_raid_brew.json`、`nailoong_egg_from_smelting_raw_nailoong_egg.json`、`nailoong_egg_from_blasting_raw_nailoong_egg.json`、`nailoong_egg_from_smelting_nailoong_ore.json`、`nailoong_egg_from_blasting_nailoong_ore.json`、`nailoong_egg_from_smelting_deepslate_nailoong_ore.json`、`nailoong_egg_from_blasting_deepslate_nailoong_ore.json`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.json` / `*_smithing.json`
   - `nailoong/worldgen/configured_feature/`：`nailoong_ore.json`、`nailoong_ore_small.json`、`nailoong_gem_ore_{small,buried,large}.json`
   - `nailoong/worldgen/placed_feature/`：`nailoong_ore_upper.json`、`nailoong_ore_middle.json`、`nailoong_ore_small.json`、`nailoong_gem_ore_{small,buried,large}.json`
 - **建模与贴图源文件**：`models/nailoong_block.bbmodel`、`models/nailoong_block.png`、`models/nailoong_egg_src.jpg`、`models/yellow_peach_src.jpg`、`models/nailoong_chunks_views.jpg`、`models/nailoong_chunks.bbmodel`、`models/nailoong_chunks.png`、`models/奶蛋矿.jpg`、`models/奶蛋矿（2）.jpg`、`models/奶龙宝石.jpg`、`models/奶龙宝石矿.jpg`、`models/nailoong_gem.bbmodel`、`models/nailoong_gem.png`、`models/nailoong_gem_ore.bbmodel`、`models/nailoong_gem_ore.png`、`models/deepslate_nailoong_gem_ore.bbmodel`、`models/deepslate_nailoong_gem_ore.png`、`models/archive/nailoong_ore.bbmodel`、`models/archive/nailoong_ore.png`
@@ -124,7 +134,7 @@
 - [x] v1.2.0 批次 3：新增双变体稀有「奶龙宝石矿」（3D 晶莹琥珀雕像、独家开采锁、仿钻石三层自然生成、`wow_gem` 视野音效与奶块同款循环挖掘音），并完成双奶蛋矿满方块性能优化、128×128 正脸贴图替换与生成量下调约 30%，以及旧 3D 奶蛋矿石源工程无损归档至 `models/archive/`（已完成构建与 `runClient` 实测验收）。
 - [x] v1.2.0 批次 4A：新增二阶「奶龙宝石」全套 9 件中期装备、奶龙尸块锻造升级、客户端侧安全动态 Tooltip、穿齐激活与常驻/工具共鸣、「奶龙化」LIFO 诅咒系统、灵魂绑定 Mixin 及 `/nailoong_assimilation` OP 调试指令（已完成构建与 `runClient` 实测验收）。
 - [x] v1.2.0 批次 4B：基于 `models/奶龙宝石矿.jpg` 实现二阶奶龙宝石盔甲分部位 3D 琥珀晶体奶龙 `ArmorRenderer` 渲染、防穿模玩家肢体按槽位隐藏与第一人称晶体手臂（已完成构建与 `runClient` 实测验收）。
-- [ ] v1.3.0 批次 1：底层同化扩展（移除发光 7 选 1 诅咒池与老档兼容、`freezeTicks`、2.5 秒普攻 ICD、防逃课「奶气侵染」）、状态栏自定义效果「回归主的怀抱」流光循环动效与 6 件新物品（三阶抗同化药剂、奶龙宝石碎块、袭击触发饮品、让我们开赌吧）。
+- [x] v1.3.0 批次 1：底层同化扩展（移除发光 7 选 1 诅咒池与老档兼容、`freezeTicks`、2.5 秒普攻 ICD、防逃课「奶气侵染」）、状态栏自定义效果「回归主的怀抱」流光循环动效与 6 件新物品（三阶抗同化药剂、奶龙宝石碎块、袭击触发饮品、让我们开赌吧）（已完成构建与 `runClient` 实测验收）。
 - [ ] v1.3.0 批次 2：新增普通怪「奶娃」与精英怪「奶蛙」（建模、AI 行为、同化技能、掉落表、自然生成及同化处决死亡彩蛋）。
 - [ ] v1.3.0 批次 3：新增村庄持久化交易者「豆奶」、独立固定 5 级升级交易 UI 与「让我们开赌吧」概率免单开赌机制。
 - [ ] v1.3.0 批次 4：新增「豆奶袭击战」（独立世界级袭击管理器、专属 BossBar、3 波递进刷怪、豆奶热豆奶泼洒自保与存活奖励）。

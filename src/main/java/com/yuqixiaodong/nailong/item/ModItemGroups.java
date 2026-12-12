@@ -25,9 +25,15 @@ public class ModItemGroups {
 			.displayName(Text.translatable("itemgroup.nailoong.nailoong_group"))
 			.entries((displayContext, entries) -> {
 				entries.add(ModItems.NAILOONG_GEM);
+				entries.add(ModItems.NAILOONG_GEM_SHARD);
 				entries.add(ModItems.RAW_NAILOONG_EGG);
 				entries.add(ModItems.NAILOONG_EGG);
 				entries.add(ModItems.YELLOW_PEACH);
+				entries.add(ModItems.ANTI_ASSIMILATION_POTION_1);
+				entries.add(ModItems.ANTI_ASSIMILATION_POTION_2);
+				entries.add(ModItems.ANTI_ASSIMILATION_POTION_3);
+				entries.add(ModItems.DOUNAI_RAID_BREW);
+				entries.add(ModItems.LETS_GAMBLE);
 				entries.add(ModItems.NAILOONG_EGG_SWORD);
 				entries.add(ModItems.NAILOONG_EGG_PICKAXE);
 				entries.add(ModItems.NAILOONG_EGG_AXE);

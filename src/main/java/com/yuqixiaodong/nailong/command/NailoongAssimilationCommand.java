@@ -37,6 +37,21 @@ public class NailoongAssimilationCommand {
 									.executes(ctx -> reduce(ctx, IntegerArgumentType.getInteger(ctx, "seconds")))
 							)
 					)
+					.then(
+						CommandManager.literal("freeze")
+							.then(
+								CommandManager.argument("seconds", IntegerArgumentType.integer(0, 36000))
+									.executes(ctx -> freeze(ctx, IntegerArgumentType.getInteger(ctx, "seconds")))
+							)
+					)
+					.then(
+						CommandManager.literal("erode")
+							.then(
+								CommandManager.argument("seconds", IntegerArgumentType.integer(1, 36000))
+									.then(CommandManager.literal("melee").executes(ctx -> erode(ctx, IntegerArgumentType.getInteger(ctx, "seconds"), true)))
+									.then(CommandManager.literal("skill").executes(ctx -> erode(ctx, IntegerArgumentType.getInteger(ctx, "seconds"), false)))
+							)
+					)
 					.then(CommandManager.literal("reset").executes(NailoongAssimilationCommand::reset))
 			)
 		);
@@ -68,6 +83,39 @@ public class NailoongAssimilationCommand {
 		return 1;
 	}
 
+	private static int freeze(CommandContext<ServerCommandSource> ctx, int seconds) throws CommandSyntaxException {
+		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+		AssimilationData updated = NailoongAssimilationManager.setFreezeTicks(player, seconds * 20);
+		sendStatus(ctx.getSource(), "command.nailoong.assimilation.freeze", updated);
+		return 1;
+	}
+
+	private static int erode(CommandContext<ServerCommandSource> ctx, int seconds, boolean melee) throws CommandSyntaxException {
+		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+		NailoongAssimilationManager.ErosionOutcome outcome =
+			NailoongAssimilationManager.addAssimilationTicks(player, seconds * 20, melee);
+		AssimilationData data = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
+		String mode = melee ? "melee" : "skill";
+		int progressSeconds = data.assimilationTicks() / 20;
+		int stage = Math.min(data.assimilationTicks() / NailoongAssimilationManager.TICKS_PER_STAGE, 5);
+		int freezeSeconds = data.freezeTicks() / 20;
+		String stackText = formatStack(data);
+		ctx.getSource().sendFeedback(
+			() -> Text.translatable(
+				"command.nailoong.assimilation.erode",
+				mode,
+				seconds,
+				outcome.name(),
+				progressSeconds,
+				stage,
+				freezeSeconds,
+				stackText
+			),
+			false
+		);
+		return outcome == NailoongAssimilationManager.ErosionOutcome.IGNORED ? 0 : 1;
+	}
+
 	private static int reset(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
 		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
 		AssimilationData updated = NailoongAssimilationManager.resetAssimilation(player);
@@ -78,9 +126,14 @@ public class NailoongAssimilationCommand {
 	private static void sendStatus(ServerCommandSource source, String translationKey, AssimilationData data) {
 		int seconds = data.assimilationTicks() / 20;
 		int stage = Math.min(data.assimilationTicks() / NailoongAssimilationManager.TICKS_PER_STAGE, 5);
-		String stackText = data.curseStack().isEmpty()
+		int freezeSeconds = data.freezeTicks() / 20;
+		String stackText = formatStack(data);
+		source.sendFeedback(() -> Text.translatable(translationKey, seconds, stage, freezeSeconds, stackText), false);
+	}
+
+	private static String formatStack(AssimilationData data) {
+		return data.curseStack().isEmpty()
 			? "[]"
 			: "[" + data.curseStack().stream().map(Identifier::toString).collect(Collectors.joining(", ")) + "]";
-		source.sendFeedback(() -> Text.translatable(translationKey, seconds, stage, stackText), false);
 	}
 }

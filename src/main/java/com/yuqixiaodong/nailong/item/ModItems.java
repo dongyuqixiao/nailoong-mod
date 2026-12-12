@@ -32,9 +32,48 @@ public class ModItems {
 	private static final int NAILOONG_GEM_ARMOR_DURABILITY_MULTIPLIER = 35;
 
 	public static final Item NAILOONG_GEM = registerItem("nailoong_gem", new Item(new Item.Settings()));
+	public static final Item NAILOONG_GEM_SHARD = registerItem("nailoong_gem_shard", new Item(new Item.Settings()));
 	public static final Item RAW_NAILOONG_EGG = registerItem("raw_nailoong_egg", new Item(new Item.Settings()));
 	public static final Item NAILOONG_EGG = registerItem("nailoong_egg", new Item(new Item.Settings()));
 	public static final Item YELLOW_PEACH = registerItem("yellow_peach", new Item(new Item.Settings().food(YELLOW_PEACH_FOOD)));
+	public static final Item ANTI_ASSIMILATION_POTION_1 = registerItem(
+		"anti_assimilation_potion_1",
+		new AntiAssimilationPotionItem(
+			new Item.Settings().maxCount(16),
+			1800,
+			0,
+			160,
+			"tooltip.nailoong.anti_assimilation_potion_1"
+		)
+	);
+	public static final Item ANTI_ASSIMILATION_POTION_2 = registerItem(
+		"anti_assimilation_potion_2",
+		new AntiAssimilationPotionItem(
+			new Item.Settings().maxCount(8),
+			6000,
+			0,
+			240,
+			"tooltip.nailoong.anti_assimilation_potion_2"
+		)
+	);
+	public static final Item ANTI_ASSIMILATION_POTION_3 = registerItem(
+		"anti_assimilation_potion_3",
+		new AntiAssimilationPotionItem(
+			new Item.Settings().maxCount(4),
+			12000,
+			3600,
+			500,
+			"tooltip.nailoong.anti_assimilation_potion_3"
+		)
+	);
+	public static final Item DOUNAI_RAID_BREW = registerItem(
+		"dounai_raid_brew",
+		new RaidTriggerDrinkItem(new Item.Settings().maxCount(16))
+	);
+	public static final Item LETS_GAMBLE = registerItem(
+		"lets_gamble",
+		new LetsGambleItem(new Item.Settings())
+	);
 
 	public static final Item NAILOONG_EGG_SWORD = registerItem(
 		"nailoong_egg_sword",
@@ -163,12 +202,18 @@ public class ModItems {
 
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(entries -> {
 			entries.add(NAILOONG_GEM);
+			entries.add(NAILOONG_GEM_SHARD);
 			entries.add(RAW_NAILOONG_EGG);
 			entries.add(NAILOONG_EGG);
+			entries.add(LETS_GAMBLE);
 		});
 
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.FOOD_AND_DRINK).register(entries -> {
 			entries.add(YELLOW_PEACH);
+			entries.add(ANTI_ASSIMILATION_POTION_1);
+			entries.add(ANTI_ASSIMILATION_POTION_2);
+			entries.add(ANTI_ASSIMILATION_POTION_3);
+			entries.add(DOUNAI_RAID_BREW);
 		});
 
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> {
