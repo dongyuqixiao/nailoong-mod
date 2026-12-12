@@ -60,6 +60,7 @@ public class ModItemGroups {
 				entries.add(ModBlocks.NAILOONG_CHUNKS);
 				entries.add(ModItems.NAI_KID_SPAWN_EGG);
 				entries.add(ModItems.NAI_WA_SPAWN_EGG);
+				entries.add(ModItems.DOUNAI_SPAWN_EGG);
 			})
 			.build()
 	);

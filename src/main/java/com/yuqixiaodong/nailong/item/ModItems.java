@@ -84,6 +84,10 @@ public class ModItems {
 		"nai_wa_spawn_egg",
 		new SpawnEggItem(ModEntities.NAI_WA, 0xF5B91C, 0x4E8E43, new Item.Settings())
 	);
+	public static final Item DOUNAI_SPAWN_EGG = registerItem(
+		"dounai_spawn_egg",
+		new SpawnEggItem(ModEntities.DOUNAI, 0xF8CB46, 0x5A3F32, new Item.Settings())
+	);
 
 	public static final Item NAILOONG_EGG_SWORD = registerItem(
 		"nailoong_egg_sword",
@@ -255,6 +259,7 @@ public class ModItems {
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> {
 			entries.add(NAI_KID_SPAWN_EGG);
 			entries.add(NAI_WA_SPAWN_EGG);
+			entries.add(DOUNAI_SPAWN_EGG);
 		});
 	}
 }

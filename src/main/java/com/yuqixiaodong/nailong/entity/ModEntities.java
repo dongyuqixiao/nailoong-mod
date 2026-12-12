@@ -37,6 +37,14 @@ public class ModEntities {
 			.trackingTickInterval(10)
 	);
 
+	public static final EntityType<DounaiEntity> DOUNAI = registerEntity(
+		"dounai",
+		EntityType.Builder.create(DounaiEntity::new, SpawnGroup.CREATURE)
+			.dimensions(0.72f, 1.95f)
+			.eyeHeight(1.48f)
+			.maxTrackingRange(10)
+	);
+
 	private static <T extends Entity> EntityType<T> registerEntity(String name, EntityType.Builder<T> builder) {
 		return Registry.register(Registries.ENTITY_TYPE, Nailoong.id(name), builder.build());
 	}
@@ -46,6 +54,7 @@ public class ModEntities {
 
 		FabricDefaultAttributeRegistry.register(NAI_KID, NaiKidEntity.createNaiKidAttributes());
 		FabricDefaultAttributeRegistry.register(NAI_WA, NaiWaEntity.createNaiWaAttributes());
+		FabricDefaultAttributeRegistry.register(DOUNAI, DounaiEntity.createDounaiAttributes());
 
 		SpawnRestriction.register(
 			NAI_KID,

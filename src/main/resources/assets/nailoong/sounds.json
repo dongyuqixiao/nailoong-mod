@@ -28,5 +28,29 @@
     "sounds": [
       "nailoong:nai_wa_laugh"
     ]
+  },
+  "dounai_raid_start": {
+    "subtitle": "sounds.nailoong.dounai_raid_start",
+    "sounds": [
+      "nailoong:fuck"
+    ]
+  },
+  "dounai_joke": {
+    "subtitle": "sounds.nailoong.dounai_joke",
+    "sounds": [
+      "nailoong:joke"
+    ]
+  },
+  "dounai_gamble_win": {
+    "subtitle": "sounds.nailoong.dounai_gamble_win",
+    "sounds": [
+      "nailoong:true"
+    ]
+  },
+  "dounai_gamble_lose": {
+    "subtitle": "sounds.nailoong.dounai_gamble_lose",
+    "sounds": [
+      "nailoong:flase"
+    ]
   }
 }

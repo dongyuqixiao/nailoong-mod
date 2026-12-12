@@ -5,26 +5,34 @@ import com.yuqixiaodong.nailong.block.ModBlocks;
 import com.yuqixiaodong.nailong.block.NailoongBlock;
 import com.yuqixiaodong.nailong.block.NailoongGemOreBlock;
 import com.yuqixiaodong.nailong.block.NailoongOreBlock;
+import com.yuqixiaodong.nailong.client.model.DounaiModel;
 import com.yuqixiaodong.nailong.client.model.NaiGemArmorModel;
 import com.yuqixiaodong.nailong.client.model.NaiKidModel;
 import com.yuqixiaodong.nailong.client.model.NaiWaModel;
+import com.yuqixiaodong.nailong.client.render.DounaiRenderer;
 import com.yuqixiaodong.nailong.client.render.MilkBubbleRenderer;
 import com.yuqixiaodong.nailong.client.render.NaiGemArmorRenderer;
 import com.yuqixiaodong.nailong.client.render.NaiKidRenderer;
 import com.yuqixiaodong.nailong.client.render.NaiWaRenderer;
+import com.yuqixiaodong.nailong.client.screen.DounaiTradeScreen;
 import com.yuqixiaodong.nailong.client.sound.NaiWaLaughSoundInstance;
 import com.yuqixiaodong.nailong.client.sound.NailoongMiningSoundInstance;
 import com.yuqixiaodong.nailong.entity.ModEntities;
 import com.yuqixiaodong.nailong.entity.NaiWaEntity;
 import com.yuqixiaodong.nailong.item.ModItems;
+import com.yuqixiaodong.nailong.network.DounaiNetworking;
+import com.yuqixiaodong.nailong.screen.DounaiTradeScreenHandler;
+import com.yuqixiaodong.nailong.screen.ModScreenHandlers;
 import com.yuqixiaodong.nailong.sound.ModSounds;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.gui.screen.ingame.HandledScreens;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -89,9 +97,31 @@ public class NailoongClient implements ClientModInitializer {
 		EntityModelLayerRegistry.registerModelLayer(NaiGemArmorModel.LAYER, NaiGemArmorModel::getTexturedModelData);
 		EntityModelLayerRegistry.registerModelLayer(NaiKidModel.LAYER, NaiKidModel::getTexturedModelData);
 		EntityModelLayerRegistry.registerModelLayer(NaiWaModel.LAYER, NaiWaModel::getTexturedModelData);
+		EntityModelLayerRegistry.registerModelLayer(DounaiModel.LAYER, DounaiModel::getTexturedModelData);
 		EntityRendererRegistry.register(ModEntities.NAI_KID, NaiKidRenderer::new);
 		EntityRendererRegistry.register(ModEntities.NAI_WA, NaiWaRenderer::new);
 		EntityRendererRegistry.register(ModEntities.MILK_BUBBLE, MilkBubbleRenderer::new);
+		EntityRendererRegistry.register(ModEntities.DOUNAI, DounaiRenderer::new);
+		HandledScreens.register(ModScreenHandlers.DOUNAI_TRADE, DounaiTradeScreen::new);
+		ClientPlayNetworking.registerGlobalReceiver(DounaiNetworking.DounaiSyncStateS2CPayload.ID, (payload, context) ->
+			context.client().execute(() -> {
+				MinecraftClient client = context.client();
+				if (client.player != null
+					&& client.player.currentScreenHandler instanceof DounaiTradeScreenHandler handler
+					&& handler.syncId == payload.syncId()) {
+					handler.applySyncedState(
+						payload.level(),
+						payload.xp(),
+						payload.freeMask(),
+						payload.feedbackCode(),
+						payload.tradeIndex()
+					);
+					if (client.currentScreen instanceof DounaiTradeScreen screen) {
+						screen.onStateSynced();
+					}
+				}
+			})
+		);
 		NaiWaEntity.onClientStartLaughingCallback = entity -> {
 			MinecraftClient client = MinecraftClient.getInstance();
 			NaiWaLaughSoundInstance previous = activeLaughSounds.remove(entity.getId());
