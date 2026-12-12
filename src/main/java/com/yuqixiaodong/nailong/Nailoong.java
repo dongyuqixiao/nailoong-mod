@@ -4,10 +4,17 @@ import com.yuqixiaodong.nailong.assimilation.NailoongAssimilationManager;
 import com.yuqixiaodong.nailong.attachment.ModAttachments;
 import com.yuqixiaodong.nailong.block.ModBlocks;
 import com.yuqixiaodong.nailong.command.NailoongAssimilationCommand;
+import com.yuqixiaodong.nailong.command.NailoongRaidCommand;
+import com.yuqixiaodong.nailong.raid.DounaiRaidManager;
+import com.yuqixiaodong.nailong.effect.ModStatusEffects;
+import com.yuqixiaodong.nailong.entity.ModEntities;
 import com.yuqixiaodong.nailong.item.ModArmorMaterials;
 import com.yuqixiaodong.nailong.item.ModItemGroups;
 import com.yuqixiaodong.nailong.item.ModItems;
+import com.yuqixiaodong.nailong.network.DounaiNetworking;
+import com.yuqixiaodong.nailong.screen.ModScreenHandlers;
 import com.yuqixiaodong.nailong.sound.ModSounds;
+import com.yuqixiaodong.nailong.world.DounaiVillageSpawner;
 import com.yuqixiaodong.nailong.world.ModWorldGeneration;
 import net.fabricmc.api.ModInitializer;
 
@@ -32,13 +39,20 @@ public class Nailoong implements ModInitializer {
 
 		ModSounds.registerModSounds();
 		ModAttachments.registerModAttachments();
+		ModStatusEffects.registerModStatusEffects();
+		ModEntities.registerModEntities();
 		ModArmorMaterials.registerModArmorMaterials();
 		ModItems.registerModItems();
 		ModBlocks.registerModBlocks();
 		ModItemGroups.registerItemGroups();
+		ModScreenHandlers.registerScreenHandlers();
+		DounaiNetworking.registerCommon();
 		ModWorldGeneration.generateModWorldGen();
+		DounaiVillageSpawner.register();
 		NailoongAssimilationManager.register();
 		NailoongAssimilationCommand.register();
+		DounaiRaidManager.register();
+		NailoongRaidCommand.register();
 		LOGGER.info("Hello Fabric world!");
 	}
 

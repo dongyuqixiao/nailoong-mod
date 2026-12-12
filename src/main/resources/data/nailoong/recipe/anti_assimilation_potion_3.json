@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "nailoong:anti_assimilation_potion_2"
+    },
+    {
+      "item": "nailoong:nailoong_gem"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "nailoong:anti_assimilation_potion_3"
+  }
+}

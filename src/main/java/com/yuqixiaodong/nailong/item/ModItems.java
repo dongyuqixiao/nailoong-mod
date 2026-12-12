@@ -1,6 +1,7 @@
 package com.yuqixiaodong.nailong.item;
 
 import com.yuqixiaodong.nailong.Nailoong;
+import com.yuqixiaodong.nailong.entity.ModEntities;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.component.type.FoodComponent;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -12,6 +13,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroups;
 import net.minecraft.item.PickaxeItem;
 import net.minecraft.item.ShovelItem;
+import net.minecraft.item.SpawnEggItem;
 import net.minecraft.item.SwordItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -32,9 +34,60 @@ public class ModItems {
 	private static final int NAILOONG_GEM_ARMOR_DURABILITY_MULTIPLIER = 35;
 
 	public static final Item NAILOONG_GEM = registerItem("nailoong_gem", new Item(new Item.Settings()));
+	public static final Item NAILOONG_GEM_SHARD = registerItem("nailoong_gem_shard", new Item(new Item.Settings()));
 	public static final Item RAW_NAILOONG_EGG = registerItem("raw_nailoong_egg", new Item(new Item.Settings()));
 	public static final Item NAILOONG_EGG = registerItem("nailoong_egg", new Item(new Item.Settings()));
 	public static final Item YELLOW_PEACH = registerItem("yellow_peach", new Item(new Item.Settings().food(YELLOW_PEACH_FOOD)));
+	public static final Item ANTI_ASSIMILATION_POTION_1 = registerItem(
+		"anti_assimilation_potion_1",
+		new AntiAssimilationPotionItem(
+			new Item.Settings().maxCount(16),
+			1200,
+			0,
+			160,
+			"tooltip.nailoong.anti_assimilation_potion_1"
+		)
+	);
+	public static final Item ANTI_ASSIMILATION_POTION_2 = registerItem(
+		"anti_assimilation_potion_2",
+		new AntiAssimilationPotionItem(
+			new Item.Settings().maxCount(8),
+			4800,
+			0,
+			240,
+			"tooltip.nailoong.anti_assimilation_potion_2"
+		)
+	);
+	public static final Item ANTI_ASSIMILATION_POTION_3 = registerItem(
+		"anti_assimilation_potion_3",
+		new AntiAssimilationPotionItem(
+			new Item.Settings().maxCount(4),
+			9600,
+			3000,
+			500,
+			"tooltip.nailoong.anti_assimilation_potion_3"
+		)
+	);
+	public static final Item DOUNAI_RAID_BREW = registerItem(
+		"dounai_raid_brew",
+		new RaidTriggerDrinkItem(new Item.Settings().maxCount(16))
+	);
+	public static final Item LETS_GAMBLE = registerItem(
+		"lets_gamble",
+		new LetsGambleItem(new Item.Settings())
+	);
+	public static final Item NAI_KID_SPAWN_EGG = registerItem(
+		"nai_kid_spawn_egg",
+		new SpawnEggItem(ModEntities.NAI_KID, 0xF7DF7C, 0x3D4A2E, new Item.Settings())
+	);
+	public static final Item NAI_WA_SPAWN_EGG = registerItem(
+		"nai_wa_spawn_egg",
+		new SpawnEggItem(ModEntities.NAI_WA, 0xF5B91C, 0x4E8E43, new Item.Settings())
+	);
+	public static final Item DOUNAI_SPAWN_EGG = registerItem(
+		"dounai_spawn_egg",
+		new SpawnEggItem(ModEntities.DOUNAI, 0xF8CB46, 0x5A3F32, new Item.Settings())
+	);
 
 	public static final Item NAILOONG_EGG_SWORD = registerItem(
 		"nailoong_egg_sword",
@@ -163,12 +216,18 @@ public class ModItems {
 
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(entries -> {
 			entries.add(NAILOONG_GEM);
+			entries.add(NAILOONG_GEM_SHARD);
 			entries.add(RAW_NAILOONG_EGG);
 			entries.add(NAILOONG_EGG);
+			entries.add(LETS_GAMBLE);
 		});
 
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.FOOD_AND_DRINK).register(entries -> {
 			entries.add(YELLOW_PEACH);
+			entries.add(ANTI_ASSIMILATION_POTION_1);
+			entries.add(ANTI_ASSIMILATION_POTION_2);
+			entries.add(ANTI_ASSIMILATION_POTION_3);
+			entries.add(DOUNAI_RAID_BREW);
 		});
 
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> {
@@ -195,6 +254,12 @@ public class ModItems {
 			entries.add(NAILOONG_GEM_CHESTPLATE);
 			entries.add(NAILOONG_GEM_LEGGINGS);
 			entries.add(NAILOONG_GEM_BOOTS);
+		});
+
+		ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> {
+			entries.add(NAI_KID_SPAWN_EGG);
+			entries.add(NAI_WA_SPAWN_EGG);
+			entries.add(DOUNAI_SPAWN_EGG);
 		});
 	}
 }

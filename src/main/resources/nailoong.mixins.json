@@ -7,6 +7,8 @@
 		"PlayerEntityMixin"
 	],
 	"client": [
+		"AbstractInventoryScreenMixin",
+		"DrawContextInvoker",
 		"PlayerEntityRendererMixin"
 	],
 	"injectors": {
