@@ -17,6 +17,7 @@ public class ModSounds {
 	public static final SoundEvent DOUNAI_JOKE = registerSoundEvent("dounai_joke");
 	public static final SoundEvent DOUNAI_GAMBLE_WIN = registerSoundEvent("dounai_gamble_win");
 	public static final SoundEvent DOUNAI_GAMBLE_LOSE = registerSoundEvent("dounai_gamble_lose");
+	public static final SoundEvent NAI_DOG_TAME = registerSoundEvent("nai_dog_tame");
 
 	private static SoundEvent registerSoundEvent(String name) {
 		Identifier id = Nailoong.id(name);

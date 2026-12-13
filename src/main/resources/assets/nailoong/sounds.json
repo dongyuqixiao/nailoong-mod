@@ -56,5 +56,11 @@
     "sounds": [
       "nailoong:flase"
     ]
+  },
+  "nai_dog_tame": {
+    "subtitle": "sounds.nailoong.nai_dog_tame",
+    "sounds": [
+      "nailoong:nai_dog"
+    ]
   }
 }

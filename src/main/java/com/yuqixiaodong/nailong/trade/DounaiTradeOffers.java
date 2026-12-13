@@ -58,11 +58,11 @@ public final class DounaiTradeOffers {
 		),
 		new DounaiTradeOffer(
 			4, 2, OfferKind.NORMAL,
-			() -> new ItemStack(ModBlocks.NAILOONG_BLOCK, 3),
+			() -> new ItemStack(ModItems.NAILOONG_EGG, 9),
 			EMPTY,
 			() -> new ItemStack(ModItems.YELLOW_PEACH, 1),
 			EMPTY,
-			35, 20, null, null
+			45, 20, null, null
 		),
 		new DounaiTradeOffer(
 			5, 2, OfferKind.NORMAL,
