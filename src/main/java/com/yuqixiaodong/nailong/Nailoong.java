@@ -2,7 +2,12 @@ package com.yuqixiaodong.nailong;
 
 import com.yuqixiaodong.nailong.assimilation.NailoongAssimilationManager;
 import com.yuqixiaodong.nailong.attachment.ModAttachments;
+import com.yuqixiaodong.nailong.block.ModBlockEntities;
 import com.yuqixiaodong.nailong.block.ModBlocks;
+import com.yuqixiaodong.nailong.entity.NaiDogTaunt;
+import com.yuqixiaodong.nailong.item.NaiDogEggItem;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.minecraft.entity.ItemEntity;
 import com.yuqixiaodong.nailong.command.NailoongAssimilationCommand;
 import com.yuqixiaodong.nailong.command.NailoongRaidCommand;
 import com.yuqixiaodong.nailong.raid.DounaiRaidManager;
@@ -44,6 +49,13 @@ public class Nailoong implements ModInitializer {
 		ModArmorMaterials.registerModArmorMaterials();
 		ModItems.registerModItems();
 		ModBlocks.registerModBlocks();
+		ModBlockEntities.registerModBlockEntities();
+		NaiDogTaunt.register();
+		ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+			if (entity instanceof ItemEntity itemEntity) {
+				NaiDogEggItem.protectDormantDrop(itemEntity);
+			}
+		});
 		ModItemGroups.registerItemGroups();
 		ModScreenHandlers.registerScreenHandlers();
 		DounaiNetworking.registerCommon();

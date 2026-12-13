@@ -101,14 +101,12 @@ public final class DounaiTradeOffers {
 			0, 48, null, null
 		),
 		new DounaiTradeOffer(
-			9, 4, OfferKind.COMING_SOON,
-			() -> new ItemStack(ModBlocks.NAILOONG_BLOCK, 6),
-			() -> new ItemStack(ModItems.NAILOONG_GEM, 2),
+			9, 4, OfferKind.NORMAL,
+			() -> new ItemStack(ModBlocks.NAILOONG_BLOCK, 16),
+			() -> new ItemStack(ModItems.NAILOONG_GEM, 4),
+			() -> new ItemStack(ModBlocks.NAI_DOG_EGG, 1),
 			EMPTY,
-			() -> new ItemStack(Items.EGG, 1),
-			20, 0,
-			"gui.nailoong.dounai.offer.hatch_egg",
-			"gui.nailoong.dounai.offer.hatch_egg.tooltip"
+			15, 60, null, null
 		),
 
 		// Lv.5 Master

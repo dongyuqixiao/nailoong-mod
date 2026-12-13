@@ -1,6 +1,7 @@
 package com.yuqixiaodong.nailong.block;
 
 import com.yuqixiaodong.nailong.Nailoong;
+import com.yuqixiaodong.nailong.item.NaiDogEggItem;
 import com.yuqixiaodong.nailong.item.NailoongBlockItem;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.block.AbstractBlock;
@@ -91,6 +92,18 @@ public class ModBlocks {
 		)
 	);
 
+	public static final Block NAI_DOG_EGG = registerBlock(
+		"nai_dog_egg",
+		new NaiDogEggBlock(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.OFF_WHITE)
+				.strength(1.0f, 1200.0f)
+				.sounds(BlockSoundGroup.CALCITE)
+				.nonOpaque()
+		),
+		block -> new NaiDogEggItem(block, new Item.Settings().maxCount(1).fireproof())
+	);
+
 	private static Block registerBlock(String name, Block block) {
 		return registerBlock(name, block, b -> new BlockItem(b, new Item.Settings()));
 	}
@@ -120,6 +133,7 @@ public class ModBlocks {
 
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(entries -> {
 			entries.add(NAILOONG_CHUNKS);
+			entries.add(NAI_DOG_EGG);
 		});
 	}
 }

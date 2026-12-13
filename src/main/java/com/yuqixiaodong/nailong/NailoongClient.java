@@ -7,7 +7,12 @@ import com.yuqixiaodong.nailong.block.NailoongGemOreBlock;
 import com.yuqixiaodong.nailong.block.NailoongOreBlock;
 import com.yuqixiaodong.nailong.client.model.DounaiModel;
 import com.yuqixiaodong.nailong.client.model.NaiGemArmorModel;
+import com.yuqixiaodong.nailong.client.model.NaiDogEntityModel;
 import com.yuqixiaodong.nailong.client.model.NaiKidModel;
+import com.yuqixiaodong.nailong.block.NaiDogEggBlockEntity;
+import com.yuqixiaodong.nailong.client.render.NaiDogEntityRenderer;
+import com.yuqixiaodong.nailong.item.NaiDogEggItem;
+import net.minecraft.nbt.NbtCompound;
 import com.yuqixiaodong.nailong.client.model.NaiWaModel;
 import com.yuqixiaodong.nailong.client.render.DounaiRenderer;
 import com.yuqixiaodong.nailong.client.render.MilkBubbleRenderer;
@@ -96,6 +101,10 @@ public class NailoongClient implements ClientModInitializer {
 		NailoongOreBlock.onClientPlacedCallback = pos -> seenOrePositions.add(pos.toImmutable());
 		NailoongGemOreBlock.onClientPlacedCallback = pos -> seenGemOrePositions.add(pos.toImmutable());
 		EntityModelLayerRegistry.registerModelLayer(NaiGemArmorModel.LAYER, NaiGemArmorModel::getTexturedModelData);
+		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.NAI_DOG_EGG, RenderLayer.getCutout());
+		EntityModelLayerRegistry.registerModelLayer(NaiDogEntityModel.LAYER, NaiDogEntityModel::getTexturedModelData);
+		EntityRendererRegistry.register(ModEntities.NAI_DOG, NaiDogEntityRenderer::new);
+		ItemTooltipCallback.EVENT.register(NailoongClient::appendNaiDogEggTooltip);
 		EntityModelLayerRegistry.registerModelLayer(NaiKidModel.LAYER, NaiKidModel::getTexturedModelData);
 		EntityModelLayerRegistry.registerModelLayer(NaiWaModel.LAYER, NaiWaModel::getTexturedModelData);
 		EntityModelLayerRegistry.registerModelLayer(DounaiModel.LAYER, DounaiModel::getTexturedModelData);
@@ -148,6 +157,34 @@ public class NailoongClient implements ClientModInitializer {
 		);
 		ItemTooltipCallback.EVENT.register(NailoongClient::appendGemGearTooltip);
 		ClientTickEvents.END_CLIENT_TICK.register(NailoongClient::onEndClientTick);
+	}
+
+	private static void appendNaiDogEggTooltip(
+		ItemStack stack,
+		net.minecraft.item.Item.TooltipContext context,
+		net.minecraft.item.tooltip.TooltipType type,
+		List<Text> lines
+	) {
+		if (!(stack.getItem() instanceof NaiDogEggItem)) {
+			return;
+		}
+		if (!NaiDogEggItem.isDormant(stack)) {
+			lines.add(Text.translatable("tooltip.nailoong.nai_dog_egg.fresh").formatted(Formatting.GRAY));
+			lines.add(Text.translatable("tooltip.nailoong.nai_dog_egg.fresh_hint").formatted(Formatting.DARK_GRAY));
+			return;
+		}
+		NbtCompound data = NaiDogEggItem.getData(stack);
+		lines.add(Text.translatable("tooltip.nailoong.nai_dog_egg.dormant").formatted(Formatting.GOLD));
+		String owner = data.getString("OwnerName");
+		lines.add(Text.translatable("tooltip.nailoong.nai_dog_egg.owner", owner.isEmpty() ? "?" : owner).formatted(Formatting.GRAY));
+		lines.add(Text.translatable("tooltip.nailoong.nai_dog_egg.items", data.getList("Items", 10).size(), 27).formatted(Formatting.GRAY));
+		MinecraftClient client = MinecraftClient.getInstance();
+		long remain = client.world == null ? 0L : data.getLong(NaiDogEggItem.KEY_READY_TICK) - client.world.getTime();
+		if (remain > 0) {
+			lines.add(Text.translatable("tooltip.nailoong.nai_dog_egg.cooldown", NaiDogEggBlockEntity.formatTicks(remain)).formatted(Formatting.RED));
+		} else {
+			lines.add(Text.translatable("tooltip.nailoong.nai_dog_egg.ready").formatted(Formatting.GREEN));
+		}
 	}
 
 	private static void appendGemGearTooltip(

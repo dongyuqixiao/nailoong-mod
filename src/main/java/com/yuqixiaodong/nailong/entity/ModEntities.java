@@ -45,6 +45,14 @@ public class ModEntities {
 			.maxTrackingRange(10)
 	);
 
+	public static final EntityType<NaiDogEntity> NAI_DOG = registerEntity(
+		"nai_dog",
+		EntityType.Builder.create(NaiDogEntity::new, SpawnGroup.CREATURE)
+			.dimensions(0.75f, 0.85f)
+			.eyeHeight(0.7f)
+			.maxTrackingRange(10)
+	);
+
 	private static <T extends Entity> EntityType<T> registerEntity(String name, EntityType.Builder<T> builder) {
 		return Registry.register(Registries.ENTITY_TYPE, Nailoong.id(name), builder.build());
 	}
@@ -55,6 +63,7 @@ public class ModEntities {
 		FabricDefaultAttributeRegistry.register(NAI_KID, NaiKidEntity.createNaiKidAttributes());
 		FabricDefaultAttributeRegistry.register(NAI_WA, NaiWaEntity.createNaiWaAttributes());
 		FabricDefaultAttributeRegistry.register(DOUNAI, DounaiEntity.createDounaiAttributes());
+		FabricDefaultAttributeRegistry.register(NAI_DOG, NaiDogEntity.createNaiDogAttributes());
 
 		SpawnRestriction.register(
 			NAI_KID,

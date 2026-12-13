@@ -1,6 +1,8 @@
 package com.yuqixiaodong.nailong.raid;
 
 import com.yuqixiaodong.nailong.entity.DounaiEntity;
+import com.yuqixiaodong.nailong.entity.NaiDogEntity;
+import com.yuqixiaodong.nailong.entity.NaiDogTaunt;
 import com.yuqixiaodong.nailong.entity.RaidParticipant;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.Goal;
@@ -43,6 +45,11 @@ public class RaidTargetDounaiGoal<T extends MobEntity & RaidParticipant> extends
 	}
 
 	private LivingEntity chooseTarget() {
+		// A living Nai Dog's taunt (5s) overrides everything else, including the Dounai swarm.
+		NaiDogEntity taunter = NaiDogTaunt.getTauntingDog(this.mob);
+		if (taunter != null) {
+			return taunter;
+		}
 		LivingEntity attacker = this.mob.getAttacker();
 		if (attacker instanceof PlayerEntity p && valid(p)
 			&& this.mob.age - this.mob.getLastAttackedTime() <= TAUNT_TICKS
