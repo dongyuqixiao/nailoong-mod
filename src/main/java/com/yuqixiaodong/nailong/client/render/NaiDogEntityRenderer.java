@@ -12,12 +12,13 @@ public class NaiDogEntityRenderer extends MobEntityRenderer<NaiDogEntity, NaiDog
 	private static final Identifier TEXTURE = Nailoong.id("textures/entity/nai_dog.png");
 
 	public NaiDogEntityRenderer(EntityRendererFactory.Context context) {
-		super(context, new NaiDogEntityModel(context.getPart(NaiDogEntityModel.LAYER)), 0.45f);
+		super(context, new NaiDogEntityModel(context.getPart(NaiDogEntityModel.LAYER)), 0.48f);
 	}
 
 	@Override
 	protected void scale(NaiDogEntity entity, MatrixStack matrices, float amount) {
-		matrices.scale(0.85f, 0.85f, 0.85f);
+		// Model crown height is ~14.0 units (0.875 blocks); 0.96f aligns cleanly with 0.75 x 0.85 hitbox & 1-block doors
+		matrices.scale(0.96f, 0.96f, 0.96f);
 	}
 
 	@Override
