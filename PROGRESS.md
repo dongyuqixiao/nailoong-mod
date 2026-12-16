@@ -4,7 +4,7 @@
 - **目标版本**：Minecraft `1.21.1` + Fabric API（PCL2 测试环境：Fabric Loader `0.20.1` + Fabric API `0.116.19`）+ Yarn `1.21.1+build.3` + Java `21`
 - **Mod ID / Java 包名**：`nailoong`（资源命名空间）/ `com.yuqixiaodong.nailong`（源码包路径）
 - **GitHub 仓库**：`https://github.com/dongyuqixiao/nailoong-mod.git`（`main` 分支）
-- **当前成品包**：`build/libs/nailoong-2.0.0.jar`
+- **当前成品包**：`build/libs/nailoong-2.1.0.jar`
 
 ## 已完成内容（v1.0.0 基线）
 - **物品**：`nailoong:nailoong_gem`（奶龙宝石 / Nailoong Gem，注册于 `ModItems.java`，已加入原版原材料创造栏）。
@@ -96,6 +96,20 @@
   - **方案 B 袭击仇恨中枢**：`RaidTargetDounaiGoal` Priority 1，9 秒受击嘲讽 / 7.5~11 格贴脸拦截 / 默认无视视线合围豆奶；袭击态奶娃关闭 24 格群体连坐；覆写 `canImmediatelyDespawn` 替代不可逆持久化；
   - **胜负与奖励**：豆奶阵亡不中止袭击（BossBar 变红且取消开赌奖励），清完 3 波且豆奶存活时回满血并向参战玩家发放 `LETS_GAMBLE` ×2；附 `/nailoong_raid status|stop` 调试指令。
 
+## 已完成基线（v2.1.0，已发布）
+- **新增战宠实体「奶狗（`nailoong:nai_dog`）」**（`NaiDogEntity`，`0.75×0.85` 碰撞箱、60 HP / 8 护甲 / 0.5 抗击退 / 4.0 攻击力，预留 `awakeningTier` 觉醒接口）：
+  - **驯服与交互模式**：使用「黄桃」驯服并播放专属音效 `nai_dog.ogg`；Shift + 右键轮换 **跟随（FOLLOW）/ 警戒巡逻（GUARD）/ 坐下（SIT）** 3 种模式；
+  - **分层喂食回血与 27 格储物**：支持喂食奶蛋 / 熟肉 / 奶块 / 黄桃分层回血（黄桃额外赋予抗性提升与伤害吸收强心针效果），直接右键打开 27 格持久化随身储物栏；
+  - **护主嘲讽与友军免伤**：14 秒冷却（`TAUNT_COOLDOWN_TICKS = 280`）、10 格范围（`TAUNT_RADIUS = 10.0`）、5 秒强嘲讽（`TAUNT_DURATION_TICKS = 100`），附带声波粒子与联动豆奶袭击仇恨（`NaiDogTaunt`）；已驯服后免疫主人及主人所有物造成的友军误伤（不拦截 `/kill` 与虚空等无视无敌伤害）；
+  - **高清 3D 模型与动画**：重做 `NaiDogEntityModel`（77 个 `Dilation` 倒角立方体、3 段 J 形弯钩尾、弧形垂耳与三趾肉爪）、`256×256` 高清贴图（`textures/entity/nai_dog.png`、`52×40` 脸部分辨率）及完整 4 套动画（待机呼吸摇尾、四足小跑、坐姿、护主吠叫），工程文件存档于 `models/nai_dog.bbmodel`。
+- **新增「奶狗孵化蛋（`nailoong:nai_dog_egg`）」**（`NaiDogEggBlock`、`NaiDogEggBlockEntity`、`NaiDogEggItem`，复用归档 3D 岩石金蛋 `models/archive/nailoong_ore.bbmodel`）：
+  - **3×3 奶块底座孵化**：放置于 3×3 纯奶块底座中心即可开始升温孵化，历时 3 分钟破壳生成未驯服奶狗（不消耗底座奶块）；
+  - **休眠防损重生机制**：已驯服奶狗阵亡时自动打包为防火防爆永不消失的休眠蛋（保留原名与 27 格物品），优先直接进入主人背包，背包满格或主人离线时防损掉落并广播坐标；经历 150 秒冷却后于任意平地喂食「黄桃」或「奶块」即可满血唤醒并完整恢复 27 格储物栏内容。
+- **经济与交易平衡**：
+  - 解锁豆奶 Lv.4 交易槽位出售「奶狗孵化蛋」（`16 奶块 + 4 奶龙宝石`，支持 `15%` 概率开赌免单）；
+  - 豆奶 Lv.2「黄桃」交易调整为 `9 奶蛋`（支持 `45%` 概率开赌免单）；
+  - 奶龙尸块（`recipe/nailoong_chunks.json`）顶部钻石原料降格为金锭。
+
 ## 关键文件索引
 - **项目文档与 CI 配置**：`RULES.md`、`PROGRESS.md`、`README.md`、`docs/v1.3.0_plan.md`、`.github/workflows/build.yml`
 - **Java 源码（`src/main/java/com/yuqixiaodong/nailong/`）**：
@@ -103,28 +117,28 @@
   - `attachment/AssimilationData.java`、`attachment/ModAttachments.java`（Fabric Data Attachment 持久化同化进度、冻结 ticks 与诅咒栈）
   - `assimilation/NailoongAssimilationManager.java`（套装激活、常驻/工具共鸣、7 选 1 LIFO 诅咒、抗牛奶、减时/冻结/普攻 ICD 侵蚀接口、状态栏同步、灵魂绑定移交与同化处决）
   - `effect/ModStatusEffects.java`（自定义状态效果 `return_to_master`、`dounai_raid_omen`、`nai_taint`）
-  - `entity/ModEntities.java`、`entity/RaidParticipant.java`、`entity/NaiKidEntity.java`、`entity/NaiWaEntity.java`、`entity/MilkBubbleEntity.java`、`entity/DounaiEntity.java`（奶娃、奶蛙、奶泡、豆奶交易 NPC 及袭击接口）
+  - `entity/ModEntities.java`、`entity/RaidParticipant.java`、`entity/NaiKidEntity.java`、`entity/NaiWaEntity.java`、`entity/MilkBubbleEntity.java`、`entity/DounaiEntity.java`、`entity/NaiDogEntity.java`、`entity/NaiDogTaunt.java`（奶娃、奶蛙、奶泡、豆奶、奶狗战宠、嘲讽机制及袭击接口）
   - `command/NailoongAssimilationCommand.java`（OP 调试指令 `/nailoong_assimilation`，含 `freeze` / `erode`）
   - `raid/DounaiRaid.java`、`raid/DounaiRaidManager.java`、`raid/RaidTargetDounaiGoal.java`、`command/NailoongRaidCommand.java`（豆奶袭击战：波次、BossBar、仇恨中枢、结算与 `/nailoong_raid` 调试指令）
-  - `client/model/NaiGemArmorModel.java`、`client/model/NaiKidModel.java`、`client/model/NaiWaModel.java`、`client/model/DounaiModel.java`（二阶宝石盔甲、奶娃、放大版奶块奶蛙与豆奶 3D 模型）
-  - `client/render/NaiGemArmorRenderer.java`、`client/render/NaiKidRenderer.java`、`client/render/NaiWaRenderer.java`、`client/render/MilkBubbleRenderer.java`、`client/render/DounaiRenderer.java`（双 Pass 晶体渲染与四只实体渲染器）
+  - `client/model/NaiGemArmorModel.java`、`client/model/NaiKidModel.java`、`client/model/NaiWaModel.java`、`client/model/DounaiModel.java`、`client/model/NaiDogEntityModel.java`（二阶宝石盔甲、奶娃、奶蛙、豆奶与奶狗 3D 模型）
+  - `client/render/NaiGemArmorRenderer.java`、`client/render/NaiKidRenderer.java`、`client/render/NaiWaRenderer.java`、`client/render/MilkBubbleRenderer.java`、`client/render/DounaiRenderer.java`、`client/render/NaiDogEntityRenderer.java`（双 Pass 晶体渲染与五只实体渲染器）
   - `client/screen/DounaiTradeScreen.java`、`screen/ModScreenHandlers.java`、`screen/DounaiScreenData.java`、`screen/DounaiTradeScreenHandler.java`、`network/DounaiNetworking.java`、`trade/DounaiTradeOffer.java`、`trade/DounaiTradeOffers.java`（豆奶专属 5 级交易 UI、货单配置、网络同步与开赌校验）
   - `client/effect/ReturnToMasterEffectRenderer.java`、`client/effect/ReturnToMasterTooltipComponent.java`（客户端状态栏「回归主的怀抱」彩色流光逐字循环动画渲染与悬停 Tooltip 组件）
   - `mixin/ExampleMixin.java`、`mixin/PlayerEntityMixin.java`（常规死亡护甲灵魂绑定免掉落）、`mixin/PlayerEntityRendererMixin.java`（客户端按槽位隐藏原版肢体与第一人称晶体手臂替换）、`mixin/AbstractInventoryScreenMixin.java`、`mixin/DrawContextInvoker.java`（纯客户端状态栏文本与 Tooltip 动画接管）
-  - `item/ModItems.java`、`item/ModItemGroups.java`、`item/ModToolMaterials.java`、`item/ModArmorMaterials.java`、`item/NailoongBlockItem.java`、`item/AntiAssimilationPotionItem.java`、`item/RaidTriggerDrinkItem.java`、`item/LetsGambleItem.java`
-  - `block/ModBlocks.java`、`block/NailoongBlock.java`、`block/NailoongOreBlock.java`、`block/NailoongGemOreBlock.java`、`block/NailoongChunksBlock.java`
+  - `item/ModItems.java`、`item/ModItemGroups.java`、`item/ModToolMaterials.java`、`item/ModArmorMaterials.java`、`item/NailoongBlockItem.java`、`item/AntiAssimilationPotionItem.java`、`item/RaidTriggerDrinkItem.java`、`item/LetsGambleItem.java`、`item/NaiDogEggItem.java`
+  - `block/ModBlocks.java`、`block/NailoongBlock.java`、`block/NailoongOreBlock.java`、`block/NailoongGemOreBlock.java`、`block/NailoongChunksBlock.java`、`block/NaiDogEggBlock.java`、`block/NaiDogEggBlockEntity.java`
   - `sound/ModSounds.java`、`client/sound/NailoongMiningSoundInstance.java`、`client/sound/NaiWaLaughSoundInstance.java`、`client/sound/DounaiRaidBgmSoundInstance.java`
   - `util/ModTags.java`
   - `world/ModWorldGeneration.java`、`world/DounaiVillageSpawner.java`、`world/DounaiVillageSpawnState.java`
 - **客户端与 Mixin 配置（`src/main/resources/`）**：
   - `fabric.mod.json`、`nailoong.mixins.json`
   - `assets/nailoong/`：
-    - `sounds.json`、`sounds/wow.ogg`、`sounds/nai_block_sound.ogg`、`sounds/en.ogg`、`sounds/wow_gem.ogg`、`sounds/nai_wa_laugh.ogg`、`sounds/fuck.ogg`、`sounds/joke.ogg`、`sounds/true.ogg`、`sounds/flase.ogg`、`sounds/attack.ogg`
-    - `blockstates/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`
-    - `models/block/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`
-    - `models/item/`：`nailoong_block.json`、`nailoong_gem.json`、`nailoong_gem_shard.json`、`raw_nailoong_egg.json`、`nailoong_egg.json`、`yellow_peach.json`、`anti_assimilation_potion_{1,2,3}.json`、`dounai_raid_brew.json`、`lets_gamble.json`、`nai_kid_spawn_egg.json`、`nai_wa_spawn_egg.json`、`dounai_spawn_egg.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.json`
-    - `textures/block/`：`nailoong_block.png`、`nailoong_ore.png`、`deepslate_nailoong_ore.png`、`nailoong_gem_ore.png`、`deepslate_nailoong_gem_ore.png`、`nailoong_chunks.png`
-    - `textures/entity/`：`nai_kid.png`、`nai_wa.png`、`nai_wa_angry.png`、`nai_wa_laugh.png`、`milk_bubble.png`、`dounai.png`
+    - `sounds.json`、`sounds/wow.ogg`、`sounds/nai_block_sound.ogg`、`sounds/en.ogg`、`sounds/wow_gem.ogg`、`sounds/nai_wa_laugh.ogg`、`sounds/fuck.ogg`、`sounds/joke.ogg`、`sounds/true.ogg`、`sounds/flase.ogg`、`sounds/attack.ogg`、`sounds/nai_dog.ogg`
+    - `blockstates/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`、`nai_dog_egg.json`
+    - `models/block/`：`nailoong_block.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`、`nai_dog_egg.json`
+    - `models/item/`：`nailoong_block.json`、`nailoong_gem.json`、`nailoong_gem_shard.json`、`raw_nailoong_egg.json`、`nailoong_egg.json`、`yellow_peach.json`、`anti_assimilation_potion_{1,2,3}.json`、`dounai_raid_brew.json`、`lets_gamble.json`、`nai_kid_spawn_egg.json`、`nai_wa_spawn_egg.json`、`dounai_spawn_egg.json`、`nai_dog_spawn_egg.json`、`nai_dog_egg.json`、`nailoong_ore.json`、`deepslate_nailoong_ore.json`、`nailoong_gem_ore.json`、`deepslate_nailoong_gem_ore.json`、`nailoong_chunks.json`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.json`
+    - `textures/block/`：`nailoong_block.png`、`nailoong_ore.png`、`deepslate_nailoong_ore.png`、`nailoong_gem_ore.png`、`deepslate_nailoong_gem_ore.png`、`nailoong_chunks.png`、`nai_dog_egg.png`
+    - `textures/entity/`：`nai_kid.png`、`nai_wa.png`、`nai_wa_angry.png`、`nai_wa_laugh.png`、`milk_bubble.png`、`dounai.png`、`nai_dog.png`
     - `textures/item/`：`nailoong_gem.png`、`nailoong_gem.png.mcmeta`、`nailoong_gem_shard.png`、`raw_nailoong_egg.png`、`nailoong_egg.png`、`yellow_peach.png`、`anti_assimilation_potion_{1,2,3}.png`、`dounai_raid_brew.png`、`lets_gamble.png`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.png`
     - `textures/mob_effect/`：`return_to_master.png`、`dounai_raid_omen.png`、`nai_taint.png`
     - `textures/models/armor/`：`nailoong_egg_layer_{1,2}.png`、`nailoong_gem_layer_{1,2}.png`、`nailoong_gem_armor_{inner,shell}.png`
@@ -140,7 +154,7 @@
   - `nailoong/recipe/`：`nailoong_block.json`、`nailoong_egg_from_nailoong_block.json`、`nailoong_chunks.json`、`nailoong_gem_from_shards.json`、`anti_assimilation_potion_3.json`、`dounai_raid_brew.json`、`nailoong_egg_from_smelting_raw_nailoong_egg.json`、`nailoong_egg_from_blasting_raw_nailoong_egg.json`、`nailoong_egg_from_smelting_nailoong_ore.json`、`nailoong_egg_from_blasting_nailoong_ore.json`、`nailoong_egg_from_smelting_deepslate_nailoong_ore.json`、`nailoong_egg_from_blasting_deepslate_nailoong_ore.json`、`nailoong_{egg,gem}_{sword,pickaxe,axe,shovel,hoe,helmet,chestplate,leggings,boots}.json` / `*_smithing.json`
   - `nailoong/worldgen/configured_feature/`：`nailoong_ore.json`、`nailoong_ore_small.json`、`nailoong_gem_ore_{small,buried,large}.json`
   - `nailoong/worldgen/placed_feature/`：`nailoong_ore_upper.json`、`nailoong_ore_middle.json`、`nailoong_ore_small.json`、`nailoong_gem_ore_{small,buried,large}.json`
-- **建模与贴图源文件**：`models/nailoong_block.bbmodel`、`models/nailoong_block.png`、`models/nailoong_egg_src.jpg`、`models/yellow_peach_src.jpg`、`models/nailoong_chunks_views.jpg`、`models/nailoong_chunks.bbmodel`、`models/nailoong_chunks.png`、`models/奶蛋矿.jpg`、`models/奶蛋矿（2）.jpg`、`models/奶龙宝石.jpg`、`models/奶龙宝石矿.jpg`、`models/nailoong_gem.bbmodel`、`models/nailoong_gem.png`、`models/nailoong_gem_ore.bbmodel`、`models/nailoong_gem_ore.png`、`models/deepslate_nailoong_gem_ore.bbmodel`、`models/deepslate_nailoong_gem_ore.png`、`models/archive/nailoong_ore.bbmodel`、`models/archive/nailoong_ore.png`、`models/奶娃三视图.jpg`、`models/奶蛙三视图.jpg`、`models/奶蛙愤怒.png`、`models/奶蛙大笑.mp4`、`models/豆奶三视图.jpg`
+- **建模与贴图源文件**：`models/nailoong_block.bbmodel`、`models/nailoong_block.png`、`models/nailoong_egg_src.jpg`、`models/yellow_peach_src.jpg`、`models/nailoong_chunks_views.jpg`、`models/nailoong_chunks.bbmodel`、`models/nailoong_chunks.png`、`models/奶蛋矿.jpg`、`models/奶蛋矿（2）.jpg`、`models/奶龙宝石.jpg`、`models/奶龙宝石矿.jpg`、`models/nailoong_gem.bbmodel`、`models/nailoong_gem.png`、`models/nailoong_gem_ore.bbmodel`、`models/nailoong_gem_ore.png`、`models/deepslate_nailoong_gem_ore.bbmodel`、`models/deepslate_nailoong_gem_ore.png`、`models/archive/nailoong_ore.bbmodel`、`models/archive/nailoong_ore.png`、`models/奶娃三视图.jpg`、`models/奶蛙三视图.jpg`、`models/奶蛙愤怒.png`、`models/奶蛙大笑.mp4`、`models/豆奶三视图.jpg`、`models/奶狗三视图.jpg`、`models/nai_dog.bbmodel`
 
 ## 当前待办（TODO）
 - [x] v1.1.0 任务 1：新增专属创造模式物品栏 `nailoong:nailoong_group` 并完成 `runClient` 实测。
@@ -160,7 +174,7 @@
 - [x] v1.3.0 批次 2：新增普通怪「奶娃」与精英怪「奶蛙」（建模、AI 行为、同化技能、掉落表、自然生成及同化处决死亡彩蛋，并完成全链路数值平衡调优与文档同步）。
 - [x] v1.3.0 批次 3：新增村庄持久化交易者「豆奶」、独立固定 5 级升级交易 UI、「让我们开赌吧」概率免单开赌机制、假交易彩蛋与 4 项配套音效（已完成构建与 `runClient` 实测验收）。
 - [x] v1.3.0 批次 4：新增「豆奶袭击战」（独立世界级袭击管理器、专属 BossBar、3 波递进刷怪、豆奶热豆奶泼洒自保与存活奖励）。
-- [ ] v2.1.0（原 v1.3.0 批次 5 顺延）：新增战宠「奶狗」、复用 `models/archive/nailoong_ore.bbmodel` 的 3×3 奶块平台孵化蛋方块（升温孵化、黄桃驯服、奶凶护驾与奶蛙高亮标记）及豆奶 Lv.4 实装。
+- [x] v2.1.0（原 v1.3.0 批次 5 顺延）：新增战宠「奶狗」（黄桃驯服/3 模式切换/分层喂食/27 格储物/14s CD 10 格护主嘲讽/友军免伤/256×256 高清 3D 模型与 `nai_dog.bbmodel`）、复用 `models/archive/nailoong_ore.bbmodel` 的 3×3 奶块平台孵化蛋与休眠重生系统、豆奶 Lv.4 奶狗孵化蛋交易及经济平衡调整（已发布）。
 
 ## 远期灵感池（v1.4.0+，当前分支严禁提前实施）
 - 说明：`v1.3.0` 完整设计蓝图、数值平衡与五批次开发拆分已转入 `docs/v1.3.0_plan.md`。
