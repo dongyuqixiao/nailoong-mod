@@ -5,14 +5,25 @@ import com.yuqixiaodong.nailong.block.ModBlocks;
 import com.yuqixiaodong.nailong.block.NailoongBlock;
 import com.yuqixiaodong.nailong.block.NailoongGemOreBlock;
 import com.yuqixiaodong.nailong.block.NailoongOreBlock;
+import com.yuqixiaodong.nailong.client.accessory.AccessoryClientState;
+import com.yuqixiaodong.nailong.client.effect.SigmaStunClientHandler;
+import com.yuqixiaodong.nailong.client.hud.AccessoryHudOverlay;
 import com.yuqixiaodong.nailong.client.model.DounaiModel;
 import com.yuqixiaodong.nailong.client.model.NaiGemArmorModel;
 import com.yuqixiaodong.nailong.client.model.NaiDogEntityModel;
 import com.yuqixiaodong.nailong.client.model.NaiKidModel;
 import com.yuqixiaodong.nailong.block.NaiDogEggBlockEntity;
 import com.yuqixiaodong.nailong.client.render.NaiDogEntityRenderer;
+import com.yuqixiaodong.nailong.client.screen.AccessoryScreen;
+import com.yuqixiaodong.nailong.client.sound.SigmaBossBgmSoundInstance;
 import com.yuqixiaodong.nailong.item.NaiDogEggItem;
+import com.yuqixiaodong.nailong.network.SigmaNetworking;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.nbt.NbtCompound;
+import org.lwjgl.glfw.GLFW;
 import com.yuqixiaodong.nailong.client.model.NaiWaModel;
 import com.yuqixiaodong.nailong.client.render.DounaiRenderer;
 import com.yuqixiaodong.nailong.client.render.MilkBubbleRenderer;
@@ -91,6 +102,8 @@ public class NailoongClient implements ClientModInitializer {
 	private static final Set<BlockPos> seenGemOrePositions = new HashSet<>();
 	private static final Map<Integer, NaiWaLaughSoundInstance> activeLaughSounds = new HashMap<>();
 
+	private static KeyBinding overloadKey;
+
 	@Override
 	public void onInitializeClient() {
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.NAILOONG_BLOCK, RenderLayer.getCutout());
@@ -113,6 +126,25 @@ public class NailoongClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.MILK_BUBBLE, MilkBubbleRenderer::new);
 		EntityRendererRegistry.register(ModEntities.DOUNAI, DounaiRenderer::new);
 		HandledScreens.register(ModScreenHandlers.DOUNAI_TRADE, DounaiTradeScreen::new);
+		HandledScreens.register(ModScreenHandlers.ACCESSORY, AccessoryScreen::new);
+		overloadKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+			"key.nailoong.overload",
+			InputUtil.Type.KEYSYM,
+			GLFW.GLFW_KEY_Z,
+			"key.categories.nailoong"
+		));
+		HudRenderCallback.EVENT.register(AccessoryHudOverlay::render);
+		ClientPlayNetworking.registerGlobalReceiver(SigmaNetworking.AccessorySyncS2CPayload.ID, (payload, context) ->
+			context.client().execute(() -> AccessoryClientState.applySync(
+				payload.slot0(),
+				payload.overloadTicks(),
+				payload.overloadCooldownTicks(),
+				payload.assimilationTicks()
+			))
+		);
+		ClientPlayNetworking.registerGlobalReceiver(SigmaNetworking.SigmaBgmPayload.ID, (payload, context) ->
+			context.client().execute(() -> SigmaBossBgmSoundInstance.setBgmState(context.client(), payload.active(), payload.fadeOut()))
+		);
 		ClientPlayNetworking.registerGlobalReceiver(DounaiNetworking.DounaiSyncStateS2CPayload.ID, (payload, context) ->
 			context.client().execute(() -> {
 				MinecraftClient client = context.client();
@@ -136,7 +168,12 @@ public class NailoongClient implements ClientModInitializer {
 			context.client().execute(() -> DounaiRaidBgmSoundInstance.setRaidActive(context.client(), payload.active()))
 		);
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
-			client.execute(() -> DounaiRaidBgmSoundInstance.setRaidActive(client, false))
+			client.execute(() -> {
+				DounaiRaidBgmSoundInstance.setRaidActive(client, false);
+				SigmaBossBgmSoundInstance.stopImmediately(client);
+				AccessoryClientState.reset();
+				SigmaStunClientHandler.reset();
+			})
 		);
 		NaiWaEntity.onClientStartLaughingCallback = entity -> {
 			MinecraftClient client = MinecraftClient.getInstance();
@@ -208,6 +245,8 @@ public class NailoongClient implements ClientModInitializer {
 		if (client.player == null || client.world == null || client.interactionManager == null) {
 			stopMiningSound(client);
 			stopAllLaughSounds(client);
+			SigmaStunClientHandler.reset();
+			AccessoryClientState.reset();
 			wasNailoongVisible = false;
 			visionCheckTickCounter = 0;
 			visionCooldownTicks = 0;
@@ -228,6 +267,13 @@ public class NailoongClient implements ClientModInitializer {
 		}
 		if (client.isPaused()) {
 			return;
+		}
+
+		SigmaStunClientHandler.tick(client);
+		if (client.currentScreen == null) {
+			while (overloadKey != null && overloadKey.wasPressed()) {
+				ClientPlayNetworking.send(new SigmaNetworking.TriggerOverloadC2SPayload());
+			}
 		}
 
 		activeLaughSounds.entrySet().removeIf(entry -> {

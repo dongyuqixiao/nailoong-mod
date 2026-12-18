@@ -3,9 +3,12 @@ package com.yuqixiaodong.nailong.command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.yuqixiaodong.nailong.accessory.AccessoryManager;
 import com.yuqixiaodong.nailong.assimilation.NailoongAssimilationManager;
 import com.yuqixiaodong.nailong.attachment.AssimilationData;
 import com.yuqixiaodong.nailong.attachment.ModAttachments;
+import com.yuqixiaodong.nailong.boss.SigmaStunHelper;
+import com.yuqixiaodong.nailong.network.SigmaNetworking;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -53,6 +56,19 @@ public class NailoongAssimilationCommand {
 							)
 					)
 					.then(CommandManager.literal("reset").executes(NailoongAssimilationCommand::reset))
+					.then(
+						CommandManager.literal("stun")
+							.then(
+								CommandManager.argument("seconds", IntegerArgumentType.integer(1, 60))
+									.executes(ctx -> stun(ctx, IntegerArgumentType.getInteger(ctx, "seconds")))
+							)
+					)
+					.then(
+						CommandManager.literal("bgm")
+							.then(CommandManager.literal("start").executes(ctx -> bgm(ctx, true)))
+							.then(CommandManager.literal("stop").executes(ctx -> bgm(ctx, false)))
+					)
+					.then(CommandManager.literal("overload_reset").executes(NailoongAssimilationCommand::overloadReset))
 			)
 		);
 	}
@@ -120,6 +136,40 @@ public class NailoongAssimilationCommand {
 		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
 		AssimilationData updated = NailoongAssimilationManager.resetAssimilation(player);
 		sendStatus(ctx.getSource(), "command.nailoong.assimilation.reset", updated);
+		return 1;
+	}
+
+	private static int stun(CommandContext<ServerCommandSource> ctx, int seconds) throws CommandSyntaxException {
+		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+		SigmaStunHelper.StunResult result = SigmaStunHelper.tryApplyStun(
+			player,
+			seconds * 20,
+			player.getEyePos().add(player.getRotationVec(1.0f).multiply(3.0))
+		);
+		ctx.getSource().sendFeedback(
+			() -> Text.translatable("command.nailoong.assimilation.stun", seconds, result.name()),
+			false
+		);
+		return result == SigmaStunHelper.StunResult.APPLIED ? 1 : 0;
+	}
+
+	private static int bgm(CommandContext<ServerCommandSource> ctx, boolean start) throws CommandSyntaxException {
+		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+		SigmaNetworking.sendSigmaBgm(player, start, !start);
+		ctx.getSource().sendFeedback(
+			() -> Text.translatable(start ? "command.nailoong.assimilation.bgm_start" : "command.nailoong.assimilation.bgm_stop"),
+			false
+		);
+		return 1;
+	}
+
+	private static int overloadReset(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+		AccessoryManager.resetOverloadCooldown(player);
+		ctx.getSource().sendFeedback(
+			() -> Text.translatable("command.nailoong.assimilation.overload_reset"),
+			false
+		);
 		return 1;
 	}
 

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": {
+      "item": "nailoong:clumped_protein_powder"
+    },
+    "G": {
+      "item": "nailoong:nailoong_gem"
+    },
+    "B": {
+      "item": "nailoong:nailoong_block"
+    },
+    "I": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "pattern": [
+    "CGC",
+    "BIB",
+    "CGC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nailoong:protein_crystal"
+  }
+}

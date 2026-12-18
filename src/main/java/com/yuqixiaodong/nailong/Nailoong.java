@@ -1,11 +1,17 @@
 package com.yuqixiaodong.nailong;
 
+import com.yuqixiaodong.nailong.Nailoong;
+import com.yuqixiaodong.nailong.accessory.AccessoryManager;
 import com.yuqixiaodong.nailong.assimilation.NailoongAssimilationManager;
 import com.yuqixiaodong.nailong.attachment.ModAttachments;
 import com.yuqixiaodong.nailong.block.ModBlockEntities;
 import com.yuqixiaodong.nailong.block.ModBlocks;
+import com.yuqixiaodong.nailong.boss.SigmaStunHelper;
 import com.yuqixiaodong.nailong.entity.NaiDogTaunt;
 import com.yuqixiaodong.nailong.item.NaiDogEggItem;
+import com.yuqixiaodong.nailong.item.SportDogProteinManager;
+import com.yuqixiaodong.nailong.item.SportDogProteinPowderItem;
+import com.yuqixiaodong.nailong.network.SigmaNetworking;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.entity.ItemEntity;
 import com.yuqixiaodong.nailong.command.NailoongAssimilationCommand;
@@ -54,14 +60,19 @@ public class Nailoong implements ModInitializer {
 		ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
 			if (entity instanceof ItemEntity itemEntity) {
 				NaiDogEggItem.protectDormantDrop(itemEntity);
+				SportDogProteinPowderItem.protectDrop(itemEntity);
 			}
 		});
 		ModItemGroups.registerItemGroups();
 		ModScreenHandlers.registerScreenHandlers();
 		DounaiNetworking.registerCommon();
+		SigmaNetworking.registerCommon();
 		ModWorldGeneration.generateModWorldGen();
 		DounaiVillageSpawner.register();
 		NailoongAssimilationManager.register();
+		AccessoryManager.register();
+		SportDogProteinManager.register();
+		SigmaStunHelper.register();
 		NailoongAssimilationCommand.register();
 		DounaiRaidManager.register();
 		NailoongRaidCommand.register();

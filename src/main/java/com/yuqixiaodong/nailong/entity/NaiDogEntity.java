@@ -226,6 +226,13 @@ public class NaiDogEntity extends TameableEntity {
 			return ActionResult.success(world.isClient);
 		}
 
+		if (stack.isOf(ModItems.SPORT_DOG_PROTEIN_POWDER) && this.awakeningTier == 0) {
+			if (!world.isClient) {
+				player.sendMessage(Text.translatable("message.nailoong.sport_dog_protein.awakening_pending"), true);
+			}
+			return ActionResult.success(world.isClient);
+		}
+
 		float heal = healAmount(stack);
 		if (heal > 0.0f && this.getHealth() < this.getMaxHealth()) {
 			if (!world.isClient) {

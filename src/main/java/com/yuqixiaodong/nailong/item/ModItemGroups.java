@@ -34,6 +34,12 @@ public class ModItemGroups {
 				entries.add(ModItems.ANTI_ASSIMILATION_POTION_3);
 				entries.add(ModItems.DOUNAI_RAID_BREW);
 				entries.add(ModItems.LETS_GAMBLE);
+				entries.add(ModItems.PROTEIN_POWDER);
+				entries.add(ModItems.CLUMPED_PROTEIN_POWDER);
+				entries.add(ModItems.SPORT_DOG_PROTEIN_POWDER);
+				entries.add(ModItems.PROTEIN_CRYSTAL);
+				entries.add(ModItems.SIGMA_RUIN_MAP);
+				entries.add(ModItems.MUSIC_DISC_SIGMA);
 				entries.add(ModItems.NAILOONG_EGG_SWORD);
 				entries.add(ModItems.NAILOONG_EGG_PICKAXE);
 				entries.add(ModItems.NAILOONG_EGG_AXE);

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": {
+      "item": "nailoong:nailoong_gem_shard"
+    },
+    "G": {
+      "item": "nailoong:nailoong_gem"
+    },
+    "B": {
+      "item": "nailoong:nailoong_block"
+    },
+    "C": {
+      "item": "nailoong:nailoong_chunks"
+    }
+  },
+  "pattern": [
+    "SGS",
+    "BCB",
+    "SGS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nailoong:protein_powder"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "comparator_output": 15,
+  "description": {
+    "translate": "jukebox_song.nailoong.sigma_bgm"
+  },
+  "length_in_seconds": 215.0,
+  "sound_event": "nailoong:music_disc.sigma_bgm"
+}

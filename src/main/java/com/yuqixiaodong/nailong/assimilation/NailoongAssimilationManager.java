@@ -1,6 +1,7 @@
 package com.yuqixiaodong.nailong.assimilation;
 
 import com.yuqixiaodong.nailong.Nailoong;
+import com.yuqixiaodong.nailong.accessory.AccessoryManager;
 import com.yuqixiaodong.nailong.attachment.AssimilationData;
 import com.yuqixiaodong.nailong.attachment.ModAttachments;
 import com.yuqixiaodong.nailong.effect.ModStatusEffects;
@@ -203,6 +204,7 @@ public class NailoongAssimilationManager {
 
 		AssimilationData data = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
 		boolean frozen = data.freezeTicks() > 0;
+		boolean overloadLocked = AccessoryManager.isOverloadActive(player);
 		if (frozen) {
 			player.setAttached(ModAttachments.ASSIMILATION_DATA, data.withFreezeTicks(data.freezeTicks() - 1));
 		}
@@ -210,7 +212,7 @@ public class NailoongAssimilationManager {
 		if (isWearingFullGemArmor(player)) {
 			activateGemArmorSet(player);
 			applySetBuffsAndResonance(player);
-			if (!frozen) {
+			if (!frozen && !overloadLocked) {
 				int step = isDoubleAssimilationRateActive(player) ? 2 : 1;
 				advanceAssimilationTicks(player, step);
 			}
@@ -336,7 +338,9 @@ public class NailoongAssimilationManager {
 		AssimilationData updated = new AssimilationData(newTicks, nextStack, data.assimilatedDeath(), data.freezeTicks());
 		player.setAttached(ModAttachments.ASSIMILATION_DATA, updated);
 
-		boolean shouldExecute = newTicks >= EXECUTION_TICKS && canAdvanceAssimilation(player);
+		boolean shouldExecute = newTicks >= EXECUTION_TICKS
+			&& canAdvanceAssimilation(player)
+			&& !AccessoryManager.isOverloadActive(player);
 		if (pushedStage > 0 && !shouldExecute) {
 			player.sendMessage(Text.translatable("message.nailoong.assimilation.stage_" + pushedStage), true);
 		}
@@ -349,6 +353,62 @@ public class NailoongAssimilationManager {
 			syncReturnToMasterEffect(player, true);
 		}
 		return updated;
+	}
+
+	/**
+	 * 强制增加同化进度（无视三阶药剂冻结减半、无视普攻 ICD 与脱甲限制），供「借命过载」反噬结算使用。
+	 */
+	public static AssimilationData addAssimilationTicksBypassFreeze(ServerPlayerEntity player, int ticksToAdd) {
+		if (player == null) {
+			return AssimilationData.EMPTY;
+		}
+		AssimilationData data = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
+		if (ticksToAdd <= 0 || !player.isAlive() || player.isDead() || player.isCreative() || player.isSpectator()) {
+			return data;
+		}
+
+		int newTicks = data.assimilationTicks() + ticksToAdd;
+		int targetCurses = Math.min(newTicks / TICKS_PER_STAGE, MAX_CURSE_STACK);
+		List<Identifier> nextStack = new ArrayList<>(data.curseStack());
+
+		int pushedStage = 0;
+		while (nextStack.size() < targetCurses) {
+			List<Identifier> available = new ArrayList<>();
+			for (Identifier candidate : CURSE_POOL) {
+				if (!nextStack.contains(candidate)) {
+					available.add(candidate);
+				}
+			}
+			if (available.isEmpty()) {
+				break;
+			}
+			Identifier picked = available.get(player.getRandom().nextInt(available.size()));
+			nextStack.add(picked);
+			pushedStage = nextStack.size();
+		}
+
+		AssimilationData updated = new AssimilationData(newTicks, nextStack, data.assimilatedDeath(), data.freezeTicks());
+		player.setAttached(ModAttachments.ASSIMILATION_DATA, updated);
+
+		boolean shouldExecute = newTicks >= EXECUTION_TICKS;
+		if (pushedStage > 0 && !shouldExecute) {
+			player.sendMessage(Text.translatable("message.nailoong.assimilation.stage_" + pushedStage), true);
+		}
+
+		if (shouldExecute) {
+			executeAssimilationDeath(player);
+			return player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
+		}
+		syncReturnToMasterEffect(player, true);
+		return updated;
+	}
+
+	public static int getAssimilationStage(ServerPlayerEntity player) {
+		if (player == null) {
+			return 0;
+		}
+		int ticks = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA).assimilationTicks();
+		return Math.min(MAX_CURSE_STACK, ticks / TICKS_PER_STAGE);
 	}
 
 	/**

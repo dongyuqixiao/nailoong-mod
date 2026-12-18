@@ -4,7 +4,6 @@ import com.yuqixiaodong.nailong.block.ModBlocks;
 import com.yuqixiaodong.nailong.item.ModItems;
 import com.yuqixiaodong.nailong.trade.DounaiTradeOffer.OfferKind;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -119,14 +118,20 @@ public final class DounaiTradeOffers {
 			20, 65, null, null
 		),
 		new DounaiTradeOffer(
-			11, 5, OfferKind.COMING_SOON,
+			11, 5, OfferKind.NORMAL,
+			() -> new ItemStack(ModBlocks.NAILOONG_BLOCK, 12),
+			() -> new ItemStack(ModItems.NAILOONG_GEM, 4),
+			() -> new ItemStack(ModItems.SIGMA_RUIN_MAP, 1),
 			EMPTY,
+			15, 80, null, null
+		),
+		new DounaiTradeOffer(
+			12, 5, OfferKind.NORMAL,
+			() -> new ItemStack(ModItems.CLUMPED_PROTEIN_POWDER, 3),
+			() -> new ItemStack(ModBlocks.NAILOONG_CHUNKS, 1),
+			() -> new ItemStack(ModItems.PROTEIN_POWDER, 1),
 			EMPTY,
-			EMPTY,
-			() -> new ItemStack(Items.FILLED_MAP, 1),
-			0, 0,
-			"gui.nailoong.dounai.offer.relic_map",
-			"gui.nailoong.dounai.offer.relic_map.tooltip"
+			15, 45, null, null
 		)
 	);
 

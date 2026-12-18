@@ -9,6 +9,10 @@
 	"client": [
 		"AbstractInventoryScreenMixin",
 		"DrawContextInvoker",
+		"GameRendererMixin",
+		"InventoryScreenMixin",
+		"KeyboardInputMixin",
+		"MinecraftClientMixin",
 		"PlayerEntityRendererMixin"
 	],
 	"injectors": {
