@@ -1,0 +1,7 @@
+{
+  "type": "nailoong:sigma_ruin",
+  "biomes": "#nailoong:has_structure/sigma_ruin",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

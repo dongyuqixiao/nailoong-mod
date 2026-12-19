@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "nailoong:sigma_ruin_brick",
+    "nailoong:sigma_ruin_pillar",
+    "nailoong:sigma_ruin_glow_brick",
+    "nailoong:amber_crystal_barrier",
+    "nailoong:sigma_trial_altar"
+  ]
+}

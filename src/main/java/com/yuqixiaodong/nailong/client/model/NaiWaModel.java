@@ -11,6 +11,7 @@ import net.minecraft.client.model.ModelTransform;
 import net.minecraft.client.model.TexturedModelData;
 import net.minecraft.client.render.entity.model.EntityModelLayer;
 import net.minecraft.client.render.entity.model.SinglePartEntityModel;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
 
 public class NaiWaModel extends SinglePartEntityModel<NaiWaEntity> {
@@ -21,9 +22,14 @@ public class NaiWaModel extends SinglePartEntityModel<NaiWaEntity> {
 	private final ModelPart body;
 	private final ModelPart bellyDome;
 	private final ModelPart rightArm;
+	private final ModelPart rightHand;
 	private final ModelPart leftArm;
 	private final ModelPart rightLeg;
 	private final ModelPart leftLeg;
+	private final ModelPart armorHelmet;
+	private final ModelPart armorBackPouch;
+	private final ModelPart rightPauldron;
+	private final ModelPart leftPauldron;
 
 	public NaiWaModel(ModelPart root) {
 		this.wrapperRoot = root;
@@ -31,9 +37,14 @@ public class NaiWaModel extends SinglePartEntityModel<NaiWaEntity> {
 		this.body = this.bodyRoot.getChild("body");
 		this.bellyDome = this.body.getChild("belly_dome");
 		this.rightArm = this.body.getChild("right_arm");
+		this.rightHand = this.rightArm.getChild("r_hand");
 		this.leftArm = this.body.getChild("left_arm");
 		this.rightLeg = this.bodyRoot.getChild("right_leg");
 		this.leftLeg = this.bodyRoot.getChild("left_leg");
+		this.armorHelmet = this.body.getChild("armor_helmet");
+		this.armorBackPouch = this.body.getChild("armor_back_pouch");
+		this.rightPauldron = this.rightArm.getChild("right_pauldron");
+		this.leftPauldron = this.leftArm.getChild("left_pauldron");
 	}
 
 	public static TexturedModelData getTexturedModelData() {
@@ -120,6 +131,51 @@ public class NaiWaModel extends SinglePartEntityModel<NaiWaEntity> {
 			ModelTransform.of(1.70625F, 8.23875F, 0.0F, 0.0F, 0.0F, 0.3926991F)
 		);
 
+		// ---- 肌肉蛙 3D 护甲外挂件（仅 MUSCLE_WA_* 显隐，严格对齐 256x256 护甲贴图与 face_plate 开口） ----
+		ModelPartData armorHelmet = body.addChild(
+			"armor_helmet",
+			ModelPartBuilder.create()
+				.uv(2, 74).cuboid("helm_cap", -3.85F, -22.55F, -3.55F, 7.7F, 2.5F, 7.7F)
+				.uv(2, 74).cuboid("helm_top", -2.95F, -23.35F, -2.75F, 5.9F, 1.0F, 6.1F)
+				.uv(66, 74).cuboid("helm_crest", -0.55F, -24.15F, -2.25F, 1.1F, 1.5F, 6.6F)
+				.uv(66, 74).cuboid("helm_crest_back", -0.55F, -22.95F, 3.65F, 1.1F, 3.4F, 1.2F)
+				.uv(4, 76).cuboid("helm_cheek_r", -4.55F, -20.25F, -2.95F, 1.05F, 5.1F, 6.9F)
+				.uv(4, 76).cuboid("helm_cheek_l", 3.50F, -20.25F, -2.95F, 1.05F, 5.1F, 6.9F)
+				.uv(66, 74).cuboid("helm_hinge_r", -4.75F, -19.15F, -0.85F, 0.4F, 1.4F, 1.4F)
+				.uv(66, 74).cuboid("helm_hinge_l", 4.35F, -19.15F, -0.85F, 0.4F, 1.4F, 1.4F)
+				.uv(4, 76).cuboid("helm_back", -4.25F, -20.35F, 3.65F, 8.5F, 5.4F, 1.25F),
+			ModelTransform.NONE
+		);
+		armorHelmet.addChild(
+			"helm_visor",
+			ModelPartBuilder.create().uv(2, 72).cuboid(-3.95F, -0.75F, -1.55F, 7.9F, 1.35F, 2.1F),
+			ModelTransform.of(0.0F, -20.75F, -3.55F, -0.28F, 0.0F, 0.0F)
+		);
+		armorHelmet.addChild(
+			"helm_visor_badge",
+			ModelPartBuilder.create().uv(50, 74).cuboid(-0.85F, -0.65F, -0.22F, 1.7F, 1.3F, 0.44F),
+			ModelTransform.of(0.0F, -21.05F, -5.05F, -0.28F, 0.0F, 0.0F)
+		);
+
+		body.addChild(
+			"armor_back_pouch",
+			ModelPartBuilder.create()
+				.uv(102, 74).cuboid("pouch_main", -2.35F, -8.55F, 6.25F, 4.7F, 3.4F, 2.1F)
+				.uv(102, 74).cuboid("pouch_flap", -2.45F, -8.75F, 7.65F, 4.9F, 1.85F, 0.85F)
+				.uv(120, 84).cuboid("pouch_buckle", -0.55F, -7.25F, 8.35F, 1.1F, 1.0F, 0.35F),
+			ModelTransform.NONE
+		);
+
+		ModelPartData rightPauldron = rightArm.addChild("right_pauldron", ModelPartBuilder.create(), ModelTransform.NONE);
+		rightPauldron.addChild("r_paul_top", ModelPartBuilder.create().uv(2, 100).cuboid(-2.1F, -1.65F, -2.35F, 3.8F, 2.2F, 4.7F), ModelTransform.of(0.0F, 0.6F, 0.0F, 0.0F, 0.0F, 0.25F));
+		rightPauldron.addChild("r_paul_mid", ModelPartBuilder.create().uv(2, 112).cuboid(-2.15F, -0.65F, -2.15F, 3.1F, 1.6F, 4.3F), ModelTransform.of(-0.5F, 2.2F, 0.0F, 0.0F, 0.0F, 0.36F));
+		rightPauldron.addChild("r_paul_trim", ModelPartBuilder.create().uv(66, 74).cuboid(-2.25F, -0.20F, -2.05F, 2.9F, 0.75F, 4.1F), ModelTransform.of(-0.7F, 3.2F, 0.0F, 0.0F, 0.0F, 0.40F));
+
+		ModelPartData leftPauldron = leftArm.addChild("left_pauldron", ModelPartBuilder.create(), ModelTransform.NONE);
+		leftPauldron.addChild("l_paul_top", ModelPartBuilder.create().uv(2, 100).cuboid(-1.7F, -1.65F, -2.35F, 3.8F, 2.2F, 4.7F), ModelTransform.of(0.0F, 0.6F, 0.0F, 0.0F, 0.0F, -0.25F));
+		leftPauldron.addChild("l_paul_mid", ModelPartBuilder.create().uv(2, 112).cuboid(-0.95F, -0.65F, -2.15F, 3.1F, 1.6F, 4.3F), ModelTransform.of(0.5F, 2.2F, 0.0F, 0.0F, 0.0F, -0.36F));
+		leftPauldron.addChild("l_paul_trim", ModelPartBuilder.create().uv(66, 74).cuboid(-0.65F, -0.20F, -2.05F, 2.9F, 0.75F, 4.1F), ModelTransform.of(0.7F, 3.2F, 0.0F, 0.0F, 0.0F, -0.40F));
+
 		ModelPartData rightLeg = root.addChild(
 			"right_leg",
 			ModelPartBuilder.create()
@@ -172,6 +228,12 @@ public class NaiWaModel extends SinglePartEntityModel<NaiWaEntity> {
 		float headPitch
 	) {
 		this.getPart().traverse().forEach(ModelPart::resetTransform);
+
+		boolean armored = entity.getVariant().isMuscleWa();
+		this.armorHelmet.visible = armored;
+		this.armorBackPouch.visible = armored;
+		this.rightPauldron.visible = armored;
+		this.leftPauldron.visible = armored;
 
 		float tickFraction = Math.max(0.0F, animationProgress - entity.age);
 		float skillAge = entity.getSkillElapsed() + tickFraction;
@@ -266,5 +328,15 @@ public class NaiWaModel extends SinglePartEntityModel<NaiWaEntity> {
 				this.leftArm.roll = -0.08F - breath * 0.5F;
 			}
 		}
+	}
+
+	/**
+	 * 将矩阵栈精确变换至右手握持点，供 NaiWaHeldItemFeatureRenderer 渲染武器使用。
+	 */
+	public void transformToRightHand(MatrixStack matrices) {
+		this.bodyRoot.rotate(matrices);
+		this.body.rotate(matrices);
+		this.rightArm.rotate(matrices);
+		this.rightHand.rotate(matrices);
 	}
 }

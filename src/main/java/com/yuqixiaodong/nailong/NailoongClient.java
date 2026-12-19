@@ -6,6 +6,7 @@ import com.yuqixiaodong.nailong.block.NailoongBlock;
 import com.yuqixiaodong.nailong.block.NailoongGemOreBlock;
 import com.yuqixiaodong.nailong.block.NailoongOreBlock;
 import com.yuqixiaodong.nailong.client.accessory.AccessoryClientState;
+import com.yuqixiaodong.nailong.client.cutscene.SigmaCutsceneClientController;
 import com.yuqixiaodong.nailong.client.effect.SigmaStunClientHandler;
 import com.yuqixiaodong.nailong.client.hud.AccessoryHudOverlay;
 import com.yuqixiaodong.nailong.client.model.DounaiModel;
@@ -25,11 +26,14 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.nbt.NbtCompound;
 import org.lwjgl.glfw.GLFW;
 import com.yuqixiaodong.nailong.client.model.NaiWaModel;
+import com.yuqixiaodong.nailong.client.model.SigmaBossModel;
 import com.yuqixiaodong.nailong.client.render.DounaiRenderer;
 import com.yuqixiaodong.nailong.client.render.MilkBubbleRenderer;
 import com.yuqixiaodong.nailong.client.render.NaiGemArmorRenderer;
 import com.yuqixiaodong.nailong.client.render.NaiKidRenderer;
 import com.yuqixiaodong.nailong.client.render.NaiWaRenderer;
+import com.yuqixiaodong.nailong.client.render.SigmaBossRenderer;
+import com.yuqixiaodong.nailong.client.render.SigmaShockwaveBlockRenderer;
 import com.yuqixiaodong.nailong.client.screen.DounaiTradeScreen;
 import com.yuqixiaodong.nailong.client.sound.DounaiRaidBgmSoundInstance;
 import com.yuqixiaodong.nailong.client.sound.NaiWaLaughSoundInstance;
@@ -115,6 +119,8 @@ public class NailoongClient implements ClientModInitializer {
 		NailoongGemOreBlock.onClientPlacedCallback = pos -> seenGemOrePositions.add(pos.toImmutable());
 		EntityModelLayerRegistry.registerModelLayer(NaiGemArmorModel.LAYER, NaiGemArmorModel::getTexturedModelData);
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.NAI_DOG_EGG, RenderLayer.getCutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.AMBER_CRYSTAL_BARRIER, RenderLayer.getTranslucent());
+		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SIGMA_TRIAL_ALTAR, RenderLayer.getCutout());
 		EntityModelLayerRegistry.registerModelLayer(NaiDogEntityModel.LAYER, NaiDogEntityModel::getTexturedModelData);
 		EntityRendererRegistry.register(ModEntities.NAI_DOG, NaiDogEntityRenderer::new);
 		ItemTooltipCallback.EVENT.register(NailoongClient::appendNaiDogEggTooltip);
@@ -125,6 +131,9 @@ public class NailoongClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.NAI_WA, NaiWaRenderer::new);
 		EntityRendererRegistry.register(ModEntities.MILK_BUBBLE, MilkBubbleRenderer::new);
 		EntityRendererRegistry.register(ModEntities.DOUNAI, DounaiRenderer::new);
+		EntityModelLayerRegistry.registerModelLayer(SigmaBossModel.LAYER, SigmaBossModel::getTexturedModelData);
+		EntityRendererRegistry.register(ModEntities.SIGMA_BOSS, SigmaBossRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SIGMA_SHOCKWAVE_BLOCK, SigmaShockwaveBlockRenderer::new);
 		HandledScreens.register(ModScreenHandlers.DOUNAI_TRADE, DounaiTradeScreen::new);
 		HandledScreens.register(ModScreenHandlers.ACCESSORY, AccessoryScreen::new);
 		overloadKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -143,7 +152,10 @@ public class NailoongClient implements ClientModInitializer {
 			))
 		);
 		ClientPlayNetworking.registerGlobalReceiver(SigmaNetworking.SigmaBgmPayload.ID, (payload, context) ->
-			context.client().execute(() -> SigmaBossBgmSoundInstance.setBgmState(context.client(), payload.active(), payload.fadeOut()))
+			context.client().execute(() -> SigmaBossBgmSoundInstance.setBgmState(context.client(), payload.active(), payload.fadeOut(), payload.restart()))
+		);
+		ClientPlayNetworking.registerGlobalReceiver(SigmaNetworking.SigmaCutscenePayload.ID, (payload, context) ->
+			context.client().execute(() -> SigmaCutsceneClientController.applyPayload(payload))
 		);
 		ClientPlayNetworking.registerGlobalReceiver(DounaiNetworking.DounaiSyncStateS2CPayload.ID, (payload, context) ->
 			context.client().execute(() -> {
@@ -171,6 +183,7 @@ public class NailoongClient implements ClientModInitializer {
 			client.execute(() -> {
 				DounaiRaidBgmSoundInstance.setRaidActive(client, false);
 				SigmaBossBgmSoundInstance.stopImmediately(client);
+				SigmaCutsceneClientController.reset();
 				AccessoryClientState.reset();
 				SigmaStunClientHandler.reset();
 			})
@@ -214,6 +227,10 @@ public class NailoongClient implements ClientModInitializer {
 		lines.add(Text.translatable("tooltip.nailoong.nai_dog_egg.dormant").formatted(Formatting.GOLD));
 		String owner = data.getString("OwnerName");
 		lines.add(Text.translatable("tooltip.nailoong.nai_dog_egg.owner", owner.isEmpty() ? "?" : owner).formatted(Formatting.GRAY));
+		int tier = data.getInt("Tier");
+		if (tier >= 1) {
+			lines.add(Text.translatable("tooltip.nailoong.nai_dog_egg.awakened_tier", tier).formatted(Formatting.GOLD));
+		}
 		lines.add(Text.translatable("tooltip.nailoong.nai_dog_egg.items", data.getList("Items", 10).size(), 27).formatted(Formatting.GRAY));
 		MinecraftClient client = MinecraftClient.getInstance();
 		long remain = client.world == null ? 0L : data.getLong(NaiDogEggItem.KEY_READY_TICK) - client.world.getTime();
@@ -235,6 +252,7 @@ public class NailoongClient implements ClientModInitializer {
 		if (NailoongAssimilationManager.isGemArmorItem(stack)) {
 			String key = fullSet ? "tooltip.nailoong.nailoong_gem_armor.active" : "tooltip.nailoong.nailoong_gem_armor.inactive";
 			lines.add(Text.translatable(key).formatted(fullSet ? Formatting.GOLD : Formatting.GRAY));
+			lines.add(Text.translatable("tooltip.nailoong.nailoong_gem_armor.set_bonus").formatted(fullSet ? Formatting.AQUA : Formatting.DARK_GRAY));
 		} else if (NailoongAssimilationManager.isGemToolItem(stack)) {
 			String key = fullSet ? "tooltip.nailoong.nailoong_gem_tool.active" : "tooltip.nailoong.nailoong_gem_tool.inactive";
 			lines.add(Text.translatable(key).formatted(fullSet ? Formatting.GOLD : Formatting.GRAY));
@@ -245,6 +263,7 @@ public class NailoongClient implements ClientModInitializer {
 		if (client.player == null || client.world == null || client.interactionManager == null) {
 			stopMiningSound(client);
 			stopAllLaughSounds(client);
+			SigmaCutsceneClientController.reset();
 			SigmaStunClientHandler.reset();
 			AccessoryClientState.reset();
 			wasNailoongVisible = false;
@@ -269,8 +288,9 @@ public class NailoongClient implements ClientModInitializer {
 			return;
 		}
 
+		SigmaCutsceneClientController.tick(client);
 		SigmaStunClientHandler.tick(client);
-		if (client.currentScreen == null) {
+		if (client.currentScreen == null && !SigmaCutsceneClientController.isActive()) {
 			while (overloadKey != null && overloadKey.wasPressed()) {
 				ClientPlayNetworking.send(new SigmaNetworking.TriggerOverloadC2SPayload());
 			}

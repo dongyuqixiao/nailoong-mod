@@ -13,6 +13,12 @@ public class ModBlockEntities {
 		FabricBlockEntityTypeBuilder.create(NaiDogEggBlockEntity::new, ModBlocks.NAI_DOG_EGG).build()
 	);
 
+	public static final BlockEntityType<SigmaTrialAltarBlockEntity> SIGMA_TRIAL_ALTAR = Registry.register(
+		Registries.BLOCK_ENTITY_TYPE,
+		Nailoong.id("sigma_trial_altar"),
+		FabricBlockEntityTypeBuilder.create(SigmaTrialAltarBlockEntity::new, ModBlocks.SIGMA_TRIAL_ALTAR).build()
+	);
+
 	public static void registerModBlockEntities() {
 		Nailoong.LOGGER.info("Registering Mod Block Entities for " + Nailoong.MOD_ID);
 	}

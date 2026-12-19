@@ -60,6 +60,7 @@ public class ModItems {
 			1200,
 			0,
 			160,
+			2.0f,
 			"tooltip.nailoong.anti_assimilation_potion_1"
 		)
 	);
@@ -70,6 +71,7 @@ public class ModItems {
 			4800,
 			0,
 			240,
+			4.0f,
 			"tooltip.nailoong.anti_assimilation_potion_2"
 		)
 	);
@@ -80,6 +82,7 @@ public class ModItems {
 			9600,
 			3000,
 			500,
+			6.0f,
 			"tooltip.nailoong.anti_assimilation_potion_3"
 		)
 	);
@@ -126,6 +129,10 @@ public class ModItems {
 	public static final Item DOUNAI_SPAWN_EGG = registerItem(
 		"dounai_spawn_egg",
 		new SpawnEggItem(ModEntities.DOUNAI, 0xF8CB46, 0x5A3F32, new Item.Settings())
+	);
+	public static final Item SIGMA_BOSS_SPAWN_EGG = registerItem(
+		"sigma_boss_spawn_egg",
+		new SpawnEggItem(ModEntities.SIGMA_BOSS, 0xF6C431, 0x6B3E17, new Item.Settings())
 	);
 
 	public static final Item NAILOONG_EGG_SWORD = registerItem(
@@ -306,6 +313,7 @@ public class ModItems {
 			entries.add(NAI_KID_SPAWN_EGG);
 			entries.add(NAI_WA_SPAWN_EGG);
 			entries.add(DOUNAI_SPAWN_EGG);
+			entries.add(SIGMA_BOSS_SPAWN_EGG);
 		});
 	}
 }

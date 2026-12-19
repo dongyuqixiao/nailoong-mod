@@ -67,17 +67,24 @@ public class SigmaBossBgmSoundInstance extends MovingSoundInstance {
 	}
 
 	public static void setBgmState(MinecraftClient client, boolean active, boolean fadeOut) {
+		setBgmState(client, active, fadeOut, false);
+	}
+
+	public static void setBgmState(MinecraftClient client, boolean active, boolean fadeOut, boolean restart) {
 		targetActive = active;
 		if (active) {
 			client.getMusicTracker().stop();
-			if (current == null || current.isDone() || current.fadingOut || !client.getSoundManager().isPlaying(current)) {
-				if (current != null) {
-					current.stopNow();
-					client.getSoundManager().stop(current);
-				}
-				current = new SigmaBossBgmSoundInstance();
-				client.getSoundManager().play(current);
+			boolean alreadyPlaying = current != null && !current.isDone() && !current.fadingOut && client.getSoundManager().isPlaying(current);
+			if (alreadyPlaying && !restart) {
+				// 已在播且不要求重启：严禁重启曲目，保证运镜 t=0.0s 与 t=11.5s 高潮严丝合缝
+				return;
 			}
+			if (current != null) {
+				current.stopNow();
+				client.getSoundManager().stop(current);
+			}
+			current = new SigmaBossBgmSoundInstance();
+			client.getSoundManager().play(current);
 		} else if (current != null) {
 			if (fadeOut && !current.isDone() && client.getSoundManager().isPlaying(current)) {
 				current.beginFadeOut();

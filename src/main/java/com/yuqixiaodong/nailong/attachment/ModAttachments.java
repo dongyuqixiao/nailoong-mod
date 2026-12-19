@@ -30,6 +30,14 @@ public class ModAttachments {
 			.initializer(() -> AccessoryData.EMPTY)
 	);
 
+	// 玩家跨 Boss 首杀进度记录（死亡保留）
+	public static final AttachmentType<BossProgressData> BOSS_PROGRESS_DATA = AttachmentRegistry.create(
+		Nailoong.id("boss_progress_data"),
+		builder -> builder
+			.persistent(BossProgressData.CODEC)
+			.initializer(() -> BossProgressData.EMPTY)
+	);
+
 	public static void registerModAttachments() {
 		Nailoong.LOGGER.info("Registering Mod Attachments for " + Nailoong.MOD_ID);
 	}

@@ -53,6 +53,22 @@ public class ModEntities {
 			.maxTrackingRange(10)
 	);
 
+	public static final EntityType<SigmaBossEntity> SIGMA_BOSS = registerEntity(
+		"sigma_boss",
+		EntityType.Builder.create(SigmaBossEntity::new, SpawnGroup.MONSTER)
+			.dimensions(1.4f, 3.2f)
+			.eyeHeight(2.85f)
+			.maxTrackingRange(10)
+	);
+
+	public static final EntityType<SigmaShockwaveBlockEntity> SIGMA_SHOCKWAVE_BLOCK = registerEntity(
+		"sigma_shockwave_block",
+		EntityType.Builder.<SigmaShockwaveBlockEntity>create(SigmaShockwaveBlockEntity::new, SpawnGroup.MISC)
+			.dimensions(0.98f, 0.98f)
+			.maxTrackingRange(8)
+			.trackingTickInterval(2)
+	);
+
 	private static <T extends Entity> EntityType<T> registerEntity(String name, EntityType.Builder<T> builder) {
 		return Registry.register(Registries.ENTITY_TYPE, Nailoong.id(name), builder.build());
 	}
@@ -64,6 +80,7 @@ public class ModEntities {
 		FabricDefaultAttributeRegistry.register(NAI_WA, NaiWaEntity.createNaiWaAttributes());
 		FabricDefaultAttributeRegistry.register(DOUNAI, DounaiEntity.createDounaiAttributes());
 		FabricDefaultAttributeRegistry.register(NAI_DOG, NaiDogEntity.createNaiDogAttributes());
+		FabricDefaultAttributeRegistry.register(SIGMA_BOSS, SigmaBossEntity.createSigmaBossAttributes());
 
 		SpawnRestriction.register(
 			NAI_KID,

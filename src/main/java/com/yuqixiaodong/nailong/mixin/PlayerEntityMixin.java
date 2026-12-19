@@ -2,10 +2,12 @@ package com.yuqixiaodong.nailong.mixin;
 
 import com.yuqixiaodong.nailong.accessory.AccessoryManager;
 import com.yuqixiaodong.nailong.assimilation.NailoongAssimilationManager;
+import com.yuqixiaodong.nailong.boss.SigmaArenaManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.world.GameRules;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(PlayerEntity.class)
 public abstract class PlayerEntityMixin {
@@ -23,6 +26,15 @@ public abstract class PlayerEntityMixin {
 
 	@Unique
 	private float nailoong$lastAttackCooldown = 1.0f;
+
+	@Inject(method = "damage", at = @At("HEAD"), cancellable = true)
+	private void nailoong$invulnerableDuringSigmaCutscene(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+		if ((Object) this instanceof ServerPlayerEntity player
+			&& SigmaArenaManager.isPlayerInCutscene(player)
+			&& !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			cir.setReturnValue(false);
+		}
+	}
 
 	@Inject(method = "dropInventory", at = @At("HEAD"))
 	private void nailoong$saveSoulboundGemArmor(CallbackInfo ci) {

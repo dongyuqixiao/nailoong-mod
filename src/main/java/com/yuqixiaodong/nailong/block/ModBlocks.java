@@ -6,7 +6,9 @@ import com.yuqixiaodong.nailong.item.NailoongBlockItem;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
 import net.minecraft.block.MapColor;
+import net.minecraft.block.PillarBlock;
 import net.minecraft.block.enums.NoteBlockInstrument;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
@@ -102,6 +104,79 @@ public class ModBlocks {
 				.nonOpaque()
 		),
 		block -> new NaiDogEggItem(block, new Item.Settings().maxCount(1).fireproof())
+	);
+
+	// === v2.2.0 批次 4：Sigma 试炼遗迹不可破坏建材与祭坛 ===
+	public static final Block SIGMA_RUIN_BRICK = registerBlock(
+		"sigma_ruin_brick",
+		new Block(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.DEEPSLATE_GRAY)
+				.instrument(NoteBlockInstrument.BASEDRUM)
+				.strength(-1.0f, 3600000.0f)
+				.dropsNothing()
+				.allowsSpawning(Blocks::never)
+				.sounds(BlockSoundGroup.DEEPSLATE_BRICKS)
+		)
+	);
+
+	public static final Block SIGMA_RUIN_PILLAR = registerBlock(
+		"sigma_ruin_pillar",
+		new PillarBlock(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.DEEPSLATE_GRAY)
+				.instrument(NoteBlockInstrument.BASEDRUM)
+				.strength(-1.0f, 3600000.0f)
+				.dropsNothing()
+				.allowsSpawning(Blocks::never)
+				.sounds(BlockSoundGroup.DEEPSLATE_BRICKS)
+		)
+	);
+
+	public static final Block SIGMA_RUIN_GLOW_BRICK = registerBlock(
+		"sigma_ruin_glow_brick",
+		new Block(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.YELLOW)
+				.instrument(NoteBlockInstrument.BASEDRUM)
+				.strength(-1.0f, 3600000.0f)
+				.dropsNothing()
+				.allowsSpawning(Blocks::never)
+				.luminance(state -> 12)
+				.sounds(BlockSoundGroup.AMETHYST_BLOCK)
+		)
+	);
+
+	public static final Block AMBER_CRYSTAL_BARRIER = registerBlock(
+		"amber_crystal_barrier",
+		new AmberCrystalBarrierBlock(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.ORANGE)
+				.strength(-1.0f, 3600000.0f)
+				.dropsNothing()
+				.allowsSpawning(Blocks::never)
+				.nonOpaque()
+				.luminance(state -> 11)
+				.sounds(BlockSoundGroup.AMETHYST_CLUSTER)
+		)
+	);
+
+	public static final Block SIGMA_TRIAL_ALTAR = registerBlock(
+		"sigma_trial_altar",
+		new SigmaTrialAltarBlock(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.GOLD)
+				.strength(-1.0f, 3600000.0f)
+				.dropsNothing()
+				.allowsSpawning(Blocks::never)
+				.nonOpaque()
+				.luminance(state -> switch (state.get(SigmaTrialAltarBlock.STATE)) {
+					case ACTIVE -> 15;
+					case REIGNITABLE -> 12;
+					default -> 8;
+				})
+				.sounds(BlockSoundGroup.DEEPSLATE_BRICKS)
+		)
 	);
 
 	private static Block registerBlock(String name, Block block) {

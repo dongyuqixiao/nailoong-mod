@@ -65,9 +65,15 @@ public class ModItemGroups {
 				entries.add(ModBlocks.DEEPSLATE_NAILOONG_GEM_ORE);
 				entries.add(ModBlocks.NAILOONG_CHUNKS);
 				entries.add(ModBlocks.NAI_DOG_EGG);
+				entries.add(ModBlocks.SIGMA_RUIN_BRICK);
+				entries.add(ModBlocks.SIGMA_RUIN_PILLAR);
+				entries.add(ModBlocks.SIGMA_RUIN_GLOW_BRICK);
+				entries.add(ModBlocks.AMBER_CRYSTAL_BARRIER);
+				entries.add(ModBlocks.SIGMA_TRIAL_ALTAR);
 				entries.add(ModItems.NAI_KID_SPAWN_EGG);
 				entries.add(ModItems.NAI_WA_SPAWN_EGG);
 				entries.add(ModItems.DOUNAI_SPAWN_EGG);
+				entries.add(ModItems.SIGMA_BOSS_SPAWN_EGG);
 			})
 			.build()
 	);

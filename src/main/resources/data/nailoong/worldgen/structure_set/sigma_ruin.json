@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "nailoong:sigma_ruin",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 22041999,
+    "spacing": 42,
+    "separation": 18
+  }
+}

@@ -52,6 +52,10 @@ public final class SportDogProteinManager {
 		});
 
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+			if (alive) {
+				// 末地返回传送门也会触发 AFTER_RESPAWN(alive=true)，绝不能提前返还或清除倒计时
+				return;
+			}
 			SportDogProteinData data = newPlayer.getAttachedOrCreate(ModAttachments.SPORT_DOG_PROTEIN_DATA);
 			if (!data.pendingSportDogProteinReturn()) {
 				return;

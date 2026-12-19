@@ -37,15 +37,8 @@ public class SportDogProteinPowderItem extends Item {
 
 	@Override
 	public ActionResult useOnEntity(ItemStack stack, PlayerEntity user, LivingEntity entity, Hand hand) {
-		if (entity instanceof NaiDogEntity dog && dog.isTamed() && dog.getAwakeningTier() == 0) {
-			if (!user.getWorld().isClient) {
-				if (dog.isOwner(user)) {
-					user.sendMessage(Text.translatable("message.nailoong.sport_dog_protein.awakening_pending"), true);
-				} else {
-					user.sendMessage(Text.translatable("message.nailoong.nai_dog.not_owner"), true);
-				}
-			}
-			return ActionResult.success(user.getWorld().isClient);
+		if (entity instanceof NaiDogEntity dog && dog.isTamed()) {
+			return dog.tryAwakenWithProteinPowder(user, stack);
 		}
 		return super.useOnEntity(stack, user, entity, hand);
 	}

@@ -1,13 +1,23 @@
 package com.yuqixiaodong.nailong.entity;
 
 import com.yuqixiaodong.nailong.block.ModBlocks;
+import com.yuqixiaodong.nailong.boss.BossPetSuppressionHelper;
+import com.yuqixiaodong.nailong.boss.NailoongTierBoss;
 import com.yuqixiaodong.nailong.item.ModItems;
 import com.yuqixiaodong.nailong.item.NaiDogEggItem;
 import com.yuqixiaodong.nailong.sound.ModSounds;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.Ownable;
+import net.minecraft.entity.attribute.EntityAttributeInstance;
+import net.minecraft.entity.boss.WitherEntity;
+import net.minecraft.entity.boss.dragon.EnderDragonEntity;
+import net.minecraft.entity.boss.dragon.EnderDragonPart;
+import net.minecraft.entity.mob.WardenEntity;
 import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.particle.DustParticleEffect;
+import org.joml.Vector3f;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
@@ -60,16 +70,22 @@ import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class NaiDogEntity extends TameableEntity {
 	public static final int INVENTORY_SIZE = 27;
 	public static final int TAUNT_COOLDOWN_TICKS = 280;
+	public static final int AWAKENED_TAUNT_COOLDOWN_TICKS = 240;
 	public static final int TAUNT_DURATION_TICKS = 100;
 	public static final double TAUNT_RADIUS = 10.0;
 	public static final double GUARD_RADIUS = 12.0;
+	public static final double DAMPING_RADIUS = 12.0;
+	public static final double BOSS_SUPPRESSION_RADIUS = 40.0;
+	private static final DustParticleEffect AWAKEN_AMBER_PARTICLE = new DustParticleEffect(new Vector3f(1.0f, 0.80f, 0.16f), 1.45f);
 
 	public enum Mode {
 		FOLLOW,
@@ -83,6 +99,7 @@ public class NaiDogEntity extends TameableEntity {
 
 	private static final TrackedData<Byte> MODE = DataTracker.registerData(NaiDogEntity.class, TrackedDataHandlerRegistry.BYTE);
 	private static final TrackedData<Boolean> BARKING = DataTracker.registerData(NaiDogEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+	private static final TrackedData<Integer> AWAKENING_TIER = DataTracker.registerData(NaiDogEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
 	private final SimpleInventory inventory = new SimpleInventory(INVENTORY_SIZE) {
 		@Override
@@ -91,15 +108,17 @@ public class NaiDogEntity extends TameableEntity {
 		}
 	};
 
-	/** Reserved for later boss-awakening tiers. */
 	private int awakeningTier = 0;
 	@Nullable
 	private BlockPos guardPos;
 	private String ownerName = "";
 	private int tauntCooldown = 0;
+	private int tauntBraceTicks = 0;
+	private int lastDamagedAge = -1000;
+	private boolean bypassTauntBrace = false;
 	private int barkTicks = 0;
-	private long tauntUntil = 0L;
-	private final List<UUID> tauntedMobs = new ArrayList<>();
+	private int cutsceneLockTicks = 0;
+	private final Map<UUID, Long> tauntedMobExpiries = new HashMap<>();
 	private boolean dormantHandled = false;
 
 	public NaiDogEntity(EntityType<? extends TameableEntity> entityType, World world) {
@@ -110,10 +129,11 @@ public class NaiDogEntity extends TameableEntity {
 
 	public static DefaultAttributeContainer.Builder createNaiDogAttributes() {
 		return MobEntity.createMobAttributes()
-			.add(EntityAttributes.GENERIC_MAX_HEALTH, 60.0)
-			.add(EntityAttributes.GENERIC_ARMOR, 8.0)
-			.add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.5)
-			.add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 4.0)
+			.add(EntityAttributes.GENERIC_MAX_HEALTH, 90.0)
+			.add(EntityAttributes.GENERIC_ARMOR, 12.0)
+			.add(EntityAttributes.GENERIC_ARMOR_TOUGHNESS, 2.0)
+			.add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.55)
+			.add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 5.0)
 			.add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.32)
 			.add(EntityAttributes.GENERIC_FOLLOW_RANGE, 24.0);
 	}
@@ -123,6 +143,7 @@ public class NaiDogEntity extends TameableEntity {
 		super.initDataTracker(builder);
 		builder.add(MODE, (byte) Mode.FOLLOW.ordinal());
 		builder.add(BARKING, false);
+		builder.add(AWAKENING_TIER, 0);
 	}
 
 	@Override
@@ -160,12 +181,218 @@ public class NaiDogEntity extends TameableEntity {
 		}
 	}
 
+	public void setGuardPos(@Nullable BlockPos pos) {
+		this.guardPos = pos == null ? null : pos.toImmutable();
+	}
+
+	public boolean isCutsceneLocked() {
+		return this.cutsceneLockTicks > 0;
+	}
+
+	/**
+	 * 仅用于 Sigma 试炼运镜期短暂锁控与无敌保护（非持久化、自动倒计时归零兜底，防止崩服永久卡死）。
+	 */
+	public void setCutsceneLocked(int maxTicks) {
+		this.cutsceneLockTicks = Math.max(0, maxTicks);
+		if (this.cutsceneLockTicks > 0) {
+			this.getNavigation().stop();
+			this.setTarget(null);
+			this.setVelocity(0.0, this.getVelocity().y, 0.0);
+			this.velocityModified = true;
+		}
+	}
+
 	public boolean isBarking() {
 		return this.dataTracker.get(BARKING);
 	}
 
 	public int getAwakeningTier() {
-		return this.awakeningTier;
+		return this.dataTracker.get(AWAKENING_TIER);
+	}
+
+	public void setAwakeningTier(int tier) {
+		int clamped = Math.max(0, tier);
+		this.awakeningTier = clamped;
+		this.dataTracker.set(AWAKENING_TIER, clamped);
+		if (!this.getWorld().isClient) {
+			this.applyAwakeningAttributes(false);
+		}
+	}
+
+	public void applyAwakeningAttributes(boolean healToFull) {
+		boolean awakened = this.awakeningTier >= 1;
+		setBaseAttribute(EntityAttributes.GENERIC_MAX_HEALTH, awakened ? 130.0 : 90.0);
+		setBaseAttribute(EntityAttributes.GENERIC_ARMOR, awakened ? 15.0 : 12.0);
+		setBaseAttribute(EntityAttributes.GENERIC_ARMOR_TOUGHNESS, awakened ? 6.0 : 2.0);
+		setBaseAttribute(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, awakened ? 0.70 : 0.55);
+		setBaseAttribute(EntityAttributes.GENERIC_ATTACK_DAMAGE, awakened ? 8.0 : 5.0);
+		if (healToFull) {
+			this.setHealth(this.getMaxHealth());
+		} else if (this.getHealth() > this.getMaxHealth()) {
+			this.setHealth(this.getMaxHealth());
+		}
+	}
+
+	private void setBaseAttribute(net.minecraft.registry.entry.RegistryEntry<net.minecraft.entity.attribute.EntityAttribute> attr, double value) {
+		EntityAttributeInstance instance = this.getAttributeInstance(attr);
+		if (instance != null) {
+			instance.setBaseValue(value);
+		}
+	}
+
+	public int getTauntCooldownTicks() {
+		return this.getAwakeningTier() >= 1 ? AWAKENED_TAUNT_COOLDOWN_TICKS : TAUNT_COOLDOWN_TICKS;
+	}
+
+	/**
+	 * 主人手持运动犬蛋白粉右键已驯服奶狗：未觉醒时消耗 1 罐完成 1 阶觉醒，已觉醒时提示并拦截防误吃。
+	 */
+	public ActionResult tryAwakenWithProteinPowder(PlayerEntity player, ItemStack stack) {
+		World world = this.getWorld();
+		if (!this.isOwner(player)) {
+			if (!world.isClient) {
+				player.sendMessage(Text.translatable("message.nailoong.nai_dog.not_owner"), true);
+			}
+			return ActionResult.success(world.isClient);
+		}
+		if (this.getAwakeningTier() >= 1) {
+			if (!world.isClient) {
+				player.sendMessage(Text.translatable("message.nailoong.nai_dog.already_awakened"), true);
+			}
+			return ActionResult.success(world.isClient);
+		}
+		if (!world.isClient && world instanceof ServerWorld serverWorld) {
+			stack.decrementUnlessCreative(1, player);
+			this.setAwakeningTier(1);
+			this.applyAwakeningAttributes(true);
+			this.playSound(ModSounds.NAI_DOG_TAME, 1.15f, 1.2f);
+			serverWorld.playSound(
+				null,
+				this.getX(),
+				this.getY(),
+				this.getZ(),
+				SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK,
+				SoundCategory.NEUTRAL,
+				1.1f,
+				1.15f
+			);
+			serverWorld.playSound(
+				null,
+				this.getX(),
+				this.getY(),
+				this.getZ(),
+				SoundEvents.ENTITY_PLAYER_LEVELUP,
+				SoundCategory.NEUTRAL,
+				0.9f,
+				1.25f
+			);
+			serverWorld.spawnParticles(AWAKEN_AMBER_PARTICLE, this.getX(), this.getBodyY(0.55), this.getZ(), 32, 0.55, 0.55, 0.55, 0.08);
+			serverWorld.spawnParticles(ParticleTypes.END_ROD, this.getX(), this.getBodyY(0.6), this.getZ(), 20, 0.45, 0.45, 0.45, 0.08);
+			serverWorld.spawnParticles(ParticleTypes.WAX_ON, this.getX(), this.getBodyY(0.6), this.getZ(), 18, 0.45, 0.4, 0.45, 0.06);
+			player.sendMessage(
+				Text.translatable(
+					"message.nailoong.nai_dog.awakened_tier_1",
+					this.getDisplayName(),
+					Math.round(this.getNonBossDamageReduction(1) * 100.0f)
+				).formatted(Formatting.GOLD),
+				true
+			);
+		}
+		return ActionResult.success(world.isClient);
+	}
+
+	/**
+	 * 检查玩家 12 格内（同维度）是否存在处于 FOLLOW/GUARD 的自身 1 阶觉醒奶狗，用于 -15% 同化缓释被动。
+	 */
+	public static boolean hasAwakenedDampingDogNearby(ServerPlayerEntity player) {
+		if (player == null || !player.isAlive()) {
+			return false;
+		}
+		ServerWorld world = player.getServerWorld();
+		Box box = player.getBoundingBox().expand(DAMPING_RADIUS);
+		double maxDistSq = DAMPING_RADIUS * DAMPING_RADIUS;
+		List<NaiDogEntity> dogs = world.getEntitiesByClass(
+			NaiDogEntity.class,
+			box,
+			dog -> dog.isAlive()
+				&& dog.isTamed()
+				&& dog.getAwakeningTier() >= 1
+				&& player.getUuid().equals(dog.getOwnerUuid())
+				&& (dog.getMode() == Mode.FOLLOW || dog.getMode() == Mode.GUARD)
+				&& !dog.isInSittingPose()
+				&& dog.squaredDistanceTo(player) <= maxDistSq
+		);
+		return !dogs.isEmpty();
+	}
+
+	@Nullable
+	public NailoongTierBoss findActiveSuppressingBoss() {
+		if (this.getWorld().isClient) {
+			return null;
+		}
+		Box area = this.getBoundingBox().expand(BOSS_SUPPRESSION_RADIUS);
+		double maxDistSq = BOSS_SUPPRESSION_RADIUS * BOSS_SUPPRESSION_RADIUS;
+		NailoongTierBoss highest = null;
+		List<LivingEntity> candidates = this.getWorld().getEntitiesByClass(
+			LivingEntity.class,
+			area,
+			e -> e.isAlive() && e instanceof NailoongTierBoss boss && boss.isBossFightActive() && e.squaredDistanceTo(this) <= maxDistSq
+		);
+		for (LivingEntity e : candidates) {
+			NailoongTierBoss boss = (NailoongTierBoss) e;
+			if (highest == null || boss.getBossTier() > highest.getBossTier()) {
+				highest = boss;
+			}
+		}
+		return highest;
+	}
+
+	@Override
+	public void heal(float amount) {
+		float effective = amount;
+		if (!this.getWorld().isClient && effective > 0.0f) {
+			NailoongTierBoss activeBoss = this.findActiveSuppressingBoss();
+			if (activeBoss != null && activeBoss.isSecondPhase()) {
+				effective *= BossPetSuppressionHelper.getPhaseTwoPetHealMultiplier(activeBoss, this);
+			}
+		}
+		if (effective > 0.0f) {
+			super.heal(effective);
+		}
+	}
+
+	/**
+	 * 供批次 3 猛奶-Sigma 等阶位 Boss 调用：按跨阶破宠公式计算二阶段伤害倍率与无视护甲判定。
+	 */
+	public boolean damageFromTierBoss(NailoongTierBoss boss, DamageSource normalSource, float baseAmount) {
+		float multiplier = BossPetSuppressionHelper.getPhaseTwoPetDamageMultiplier(boss, this);
+		float finalDamage = baseAmount * multiplier;
+		if (BossPetSuppressionHelper.doesPhaseTwoIgnorePetArmor(boss, this)) {
+			this.bypassTauntBrace = true;
+			try {
+				return this.damage(this.getDamageSources().magic(), finalDamage);
+			} finally {
+				this.bypassTauntBrace = false;
+			}
+		}
+		return this.damage(normalSource, finalDamage);
+	}
+
+	/**
+	 * 供批次 3 猛奶-Sigma 等阶位 Boss 调用：转阶段怒吼对宠物造成按最大生命比例计算的真伤。
+	 */
+	public boolean applyBossPhaseTransitionRoar(NailoongTierBoss boss) {
+		float ratio = BossPetSuppressionHelper.getPhaseTransitionRoarTrueDamageRatio(boss, this);
+		if (ratio <= 0.0f) {
+			return false;
+		}
+		float trueDamage = this.getMaxHealth() * ratio;
+		this.bypassTauntBrace = true;
+		try {
+			return this.damage(this.getDamageSources().magic(), trueDamage);
+		} finally {
+			this.bypassTauntBrace = false;
+		}
 	}
 
 	public SimpleInventory getDogInventory() {
@@ -220,17 +447,17 @@ public class NaiDogEntity extends TameableEntity {
 			if (!world.isClient) {
 				Mode next = this.getMode().next();
 				this.setMode(next);
-				player.sendMessage(Text.translatable("message.nailoong.nai_dog.mode." + next.name().toLowerCase(), this.getDisplayName()), true);
+				player.sendMessage(
+					Text.translatable("message.nailoong.nai_dog.mode." + next.name().toLowerCase(), this.getStorageDisplayName()),
+					true
+				);
 				((ServerWorld) world).spawnParticles(ParticleTypes.NOTE, this.getX(), this.getBodyY(1.0), this.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
 			}
 			return ActionResult.success(world.isClient);
 		}
 
-		if (stack.isOf(ModItems.SPORT_DOG_PROTEIN_POWDER) && this.awakeningTier == 0) {
-			if (!world.isClient) {
-				player.sendMessage(Text.translatable("message.nailoong.sport_dog_protein.awakening_pending"), true);
-			}
-			return ActionResult.success(world.isClient);
+		if (stack.isOf(ModItems.SPORT_DOG_PROTEIN_POWDER)) {
+			return this.tryAwakenWithProteinPowder(player, stack);
 		}
 
 		float heal = healAmount(stack);
@@ -240,7 +467,12 @@ public class NaiDogEntity extends TameableEntity {
 				this.heal(heal);
 				if (stack.isOf(ModItems.YELLOW_PEACH)) {
 					this.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 160, 0));
-					this.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 160, 0));
+					NailoongTierBoss activeBoss = this.findActiveSuppressingBoss();
+					if (activeBoss != null && BossPetSuppressionHelper.isYellowPeachAbsorptionBlocked(activeBoss, this)) {
+						player.sendMessage(Text.translatable("message.nailoong.nai_dog.peach_absorption_blocked"), true);
+					} else {
+						this.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 160, 0));
+					}
 				}
 				((ServerWorld) world).spawnParticles(ParticleTypes.HEART, this.getX(), this.getBodyY(1.0), this.getZ(), 6, 0.3, 0.3, 0.3, 0.0);
 				this.playSound(SoundEvents.ENTITY_WOLF_AMBIENT, 0.8f, this.getSoundPitch());
@@ -251,7 +483,7 @@ public class NaiDogEntity extends TameableEntity {
 		if (!world.isClient) {
 			player.openHandledScreen(new SimpleNamedScreenHandlerFactory(
 				(syncId, playerInventory, p) -> GenericContainerScreenHandler.createGeneric9x3(syncId, playerInventory, this.inventory),
-				this.getDisplayName()
+				this.getStorageDisplayName()
 			));
 		}
 		return ActionResult.success(world.isClient);
@@ -301,6 +533,14 @@ public class NaiDogEntity extends TameableEntity {
 	}
 
 	private void serverTick(ServerWorld world) {
+		if (this.cutsceneLockTicks > 0) {
+			this.cutsceneLockTicks--;
+			this.getNavigation().stop();
+			this.setTarget(null);
+			this.setVelocity(0.0, this.getVelocity().y, 0.0);
+			this.velocityModified = true;
+			return;
+		}
 		if (!this.isTamed()) {
 			if (!this.isInSittingPose()) {
 				this.setInSittingPose(true);
@@ -323,17 +563,23 @@ public class NaiDogEntity extends TameableEntity {
 		if (this.tauntCooldown > 0) {
 			this.tauntCooldown--;
 		}
+		if (this.tauntBraceTicks > 0) {
+			this.tauntBraceTicks--;
+		}
 		if (this.barkTicks > 0 && --this.barkTicks == 0) {
 			this.dataTracker.set(BARKING, false);
 		}
-		if (!this.tauntedMobs.isEmpty()) {
-			if (world.getTime() >= this.tauntUntil) {
-				this.tauntedMobs.clear();
-			} else if (this.age % 5 == 0) {
-				for (UUID id : this.tauntedMobs) {
-					if (world.getEntity(id) instanceof MobEntity mob && mob.isAlive() && mob.getTarget() != this) {
-						mob.setTarget(this);
-					}
+		if (!this.tauntedMobExpiries.isEmpty()) {
+			long now = world.getTime();
+			Iterator<Map.Entry<UUID, Long>> it = this.tauntedMobExpiries.entrySet().iterator();
+			while (it.hasNext()) {
+				Map.Entry<UUID, Long> entry = it.next();
+				if (now >= entry.getValue()) {
+					it.remove();
+					continue;
+				}
+				if (this.age % 5 == 0 && world.getEntity(entry.getKey()) instanceof MobEntity mob && mob.isAlive() && mob.getTarget() != this) {
+					mob.setTarget(this);
 				}
 			}
 		}
@@ -344,6 +590,15 @@ public class NaiDogEntity extends TameableEntity {
 			LivingEntity target = this.getTarget();
 			if (target != null && target.squaredDistanceTo(Vec3d.ofCenter(this.guardPos)) > (GUARD_RADIUS + 6.0) * (GUARD_RADIUS + 6.0)) {
 				this.setTarget(null);
+			}
+		}
+		// 全阶脱战缓回（距上次受击 > 6s 且 40 格内无激活态阶位 Boss 时每 2s 回 1 HP）+ 觉醒战斗轻自愈（每 3s 回 1 HP，受二阶段治疗压制约束）
+		if (this.isTamed() && this.isAlive() && this.getHealth() < this.getMaxHealth()) {
+			if (this.age - this.lastDamagedAge > 120 && this.age % 40 == 0 && this.findActiveSuppressingBoss() == null) {
+				this.heal(1.0f);
+			}
+			if (this.getAwakeningTier() >= 1 && this.age % 60 == 0) {
+				this.heal(1.0f);
 			}
 		}
 	}
@@ -366,7 +621,7 @@ public class NaiDogEntity extends TameableEntity {
 		if (!trigger) {
 			return;
 		}
-		this.tauntCooldown = TAUNT_COOLDOWN_TICKS;
+		this.tauntCooldown = this.getTauntCooldownTicks();
 		this.barkTicks = 14;
 		this.dataTracker.set(BARKING, true);
 		this.playSound(SoundEvents.ENTITY_WOLF_AMBIENT, 1.3f, 1.45f);
@@ -383,17 +638,71 @@ public class NaiDogEntity extends TameableEntity {
 		}
 		world.spawnParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 0.8, this.getZ(), 12, 0.5, 0.4, 0.5, 0.05);
 
-		this.tauntedMobs.clear();
-		this.tauntUntil = world.getTime() + TAUNT_DURATION_TICKS;
+		this.tauntedMobExpiries.clear();
+		long now = world.getTime();
+		int minBossDuration = Integer.MAX_VALUE;
 		for (HostileEntity mob : mobs) {
+			int duration;
+			if (mob instanceof NailoongTierBoss tierBoss) {
+				duration = BossPetSuppressionHelper.getTauntDurationTicks(tierBoss, this);
+				if (duration < minBossDuration) {
+					minBossDuration = duration;
+				}
+			} else {
+				duration = TAUNT_DURATION_TICKS;
+			}
+			long until = now + duration;
 			mob.setTarget(this);
-			NaiDogTaunt.mark(mob, this, this.tauntUntil);
-			this.tauntedMobs.add(mob.getUuid());
+			NaiDogTaunt.mark(mob, this, until);
+			this.tauntedMobExpiries.put(mob.getUuid(), until);
 		}
+		int braceDuration = minBossDuration < Integer.MAX_VALUE ? minBossDuration : TAUNT_DURATION_TICKS;
+		this.tauntBraceTicks = Math.max(this.tauntBraceTicks, braceDuration);
+	}
+
+	public Text getStorageDisplayName() {
+		int tier = this.getAwakeningTier();
+		if (tier >= 1) {
+			return Text.translatable("container.nailoong.nai_dog.awakened_title", this.getDisplayName(), tier);
+		}
+		return this.getDisplayName();
+	}
+
+	public float getNonBossDamageReduction(int tier) {
+		if (tier <= 0) {
+			return 0.0f;
+		}
+		return Math.min(0.60f, 0.10f + 0.10f * tier);
+	}
+
+	private static boolean isBossEntity(@Nullable Entity entity) {
+		Entity current = entity;
+		for (int depth = 0; depth < 4 && current != null; depth++) {
+			if (current instanceof NailoongTierBoss
+				|| current instanceof EnderDragonEntity
+				|| current instanceof EnderDragonPart
+				|| current instanceof WitherEntity
+				|| current instanceof WardenEntity) {
+				return true;
+			}
+			if (current instanceof Ownable ownable) {
+				Entity owner = ownable.getOwner();
+				if (owner == current) {
+					break;
+				}
+				current = owner;
+			} else {
+				break;
+			}
+		}
+		return false;
 	}
 
 	@Override
 	public boolean damage(DamageSource source, float amount) {
+		if (this.cutsceneLockTicks > 0 && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			return false;
+		}
 		// Friendly-fire immunity (never blocks /kill, void and other invulnerability-bypassing damage).
 		if (this.isTamed() && this.getOwnerUuid() != null && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 			UUID ownerId = this.getOwnerUuid();
@@ -405,7 +714,31 @@ public class NaiDogEntity extends TameableEntity {
 				return false;
 			}
 		}
-		return super.damage(source, amount);
+		// 晶甲护体：已觉醒奶狗对所有非 Boss 实体来源伤害按阶位减伤（Boss 严格走 BossPetSuppressionHelper）
+		int tier = this.getAwakeningTier();
+		if (tier >= 1 && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			Entity attacker = source.getAttacker();
+			Entity direct = source.getSource();
+			if ((attacker != null || direct != null) && !isBossEntity(attacker) && !isBossEntity(direct)) {
+				float reduction = this.getNonBossDamageReduction(tier);
+				amount *= (1.0f - reduction);
+			}
+		}
+		// 护主嘲讽抗压减伤（Taunt Bracing）：嘲讽期间额外减伤 20%（排除无视无敌、转阶段真伤与越阶二阶段破甲特攻）
+		if (this.tauntBraceTicks > 0 && !this.bypassTauntBrace && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			Entity attacker = source.getAttacker();
+			boolean underTieredPhaseTwoBoss = attacker instanceof NailoongTierBoss b
+				&& b.isSecondPhase()
+				&& BossPetSuppressionHelper.getTierGap(b, this) >= 1;
+			if (!underTieredPhaseTwoBoss) {
+				amount *= 0.80f;
+			}
+		}
+		boolean hurt = super.damage(source, amount);
+		if (hurt && amount > 0.0f) {
+			this.lastDamagedAge = this.age;
+		}
+		return hurt;
 	}
 
 	private static boolean isOwnedBy(@Nullable Entity entity, UUID ownerId) {
@@ -459,7 +792,7 @@ public class NaiDogEntity extends TameableEntity {
 		if (this.hasCustomName() && this.getCustomName() != null) {
 			data.putString("DogName", Text.Serialization.toJsonString(this.getCustomName(), world.getRegistryManager()));
 		}
-		data.putInt("Tier", this.awakeningTier);
+		data.putInt("Tier", this.getAwakeningTier());
 		DefaultedList<ItemStack> items = DefaultedList.ofSize(INVENTORY_SIZE, ItemStack.EMPTY);
 		for (int i = 0; i < INVENTORY_SIZE; i++) {
 			items.set(i, this.inventory.getStack(i).copy());
@@ -535,7 +868,7 @@ public class NaiDogEntity extends TameableEntity {
 				dog.setCustomName(name);
 			}
 		}
-		dog.awakeningTier = data.getInt("Tier");
+		dog.setAwakeningTier(data.getInt("Tier"));
 		DefaultedList<ItemStack> items = DefaultedList.ofSize(INVENTORY_SIZE, ItemStack.EMPTY);
 		Inventories.readNbt(data, items, world.getRegistryManager());
 		for (int i = 0; i < INVENTORY_SIZE; i++) {
@@ -554,7 +887,7 @@ public class NaiDogEntity extends TameableEntity {
 	public void writeCustomDataToNbt(NbtCompound nbt) {
 		super.writeCustomDataToNbt(nbt);
 		nbt.putByte("NaiDogMode", (byte) this.getMode().ordinal());
-		nbt.putInt("AwakeningTier", this.awakeningTier);
+		nbt.putInt("AwakeningTier", this.getAwakeningTier());
 		nbt.putString("OwnerName", this.ownerName);
 		if (this.guardPos != null) {
 			nbt.putInt("GuardX", this.guardPos.getX());
@@ -572,8 +905,18 @@ public class NaiDogEntity extends TameableEntity {
 
 	@Override
 	public void readCustomDataFromNbt(NbtCompound nbt) {
+		float savedHealth = nbt.contains("Health", NbtElement.NUMBER_TYPE) ? nbt.getFloat("Health") : -1.0f;
 		super.readCustomDataFromNbt(nbt);
-		this.awakeningTier = nbt.getInt("AwakeningTier");
+		double oldMaxHealth = this.getMaxHealth();
+		this.setAwakeningTier(nbt.getInt("AwakeningTier"));
+		double newMaxHealth = this.getMaxHealth();
+		if (savedHealth > 0.0f) {
+			if (newMaxHealth > oldMaxHealth + 0.5 && savedHealth >= oldMaxHealth - 0.5) {
+				this.setHealth((float) newMaxHealth);
+			} else {
+				this.setHealth(Math.min(savedHealth, (float) newMaxHealth));
+			}
+		}
 		this.ownerName = nbt.getString("OwnerName");
 		if (nbt.contains("GuardX")) {
 			this.guardPos = new BlockPos(nbt.getInt("GuardX"), nbt.getInt("GuardY"), nbt.getInt("GuardZ"));
@@ -648,7 +991,7 @@ public class NaiDogEntity extends TameableEntity {
 
 		@Override
 		public boolean canStart() {
-			return NaiDogEntity.this.isInSittingPose();
+			return NaiDogEntity.this.isInSittingPose() || NaiDogEntity.this.isCutsceneLocked();
 		}
 
 		@Override
