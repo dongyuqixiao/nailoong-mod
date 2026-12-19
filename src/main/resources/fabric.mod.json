@@ -3,9 +3,9 @@
 	"id": "nailoong",
 	"version": "${version}",
 	"name": "nailoong",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "Nailoong Mod: two-tier ores & 3D crystal gear, assimilation trial, Dounai trading & raids, NaiDog companion awakening, accessory system, and Mega-Nai Sigma boss ruin.",
 	"authors": [
-		"Me!"
+		"yuqixiaodong"
 	],
 	"contact": {
 		"homepage": "https://fabricmc.net/",

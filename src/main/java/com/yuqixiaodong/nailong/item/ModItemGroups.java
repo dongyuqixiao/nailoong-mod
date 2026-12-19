@@ -34,6 +34,12 @@ public class ModItemGroups {
 				entries.add(ModItems.ANTI_ASSIMILATION_POTION_3);
 				entries.add(ModItems.DOUNAI_RAID_BREW);
 				entries.add(ModItems.LETS_GAMBLE);
+				entries.add(ModItems.PROTEIN_POWDER);
+				entries.add(ModItems.CLUMPED_PROTEIN_POWDER);
+				entries.add(ModItems.SPORT_DOG_PROTEIN_POWDER);
+				entries.add(ModItems.PROTEIN_CRYSTAL);
+				entries.add(ModItems.SIGMA_RUIN_MAP);
+				entries.add(ModItems.MUSIC_DISC_SIGMA);
 				entries.add(ModItems.NAILOONG_EGG_SWORD);
 				entries.add(ModItems.NAILOONG_EGG_PICKAXE);
 				entries.add(ModItems.NAILOONG_EGG_AXE);
@@ -59,9 +65,15 @@ public class ModItemGroups {
 				entries.add(ModBlocks.DEEPSLATE_NAILOONG_GEM_ORE);
 				entries.add(ModBlocks.NAILOONG_CHUNKS);
 				entries.add(ModBlocks.NAI_DOG_EGG);
+				entries.add(ModBlocks.SIGMA_RUIN_BRICK);
+				entries.add(ModBlocks.SIGMA_RUIN_PILLAR);
+				entries.add(ModBlocks.SIGMA_RUIN_GLOW_BRICK);
+				entries.add(ModBlocks.AMBER_CRYSTAL_BARRIER);
+				entries.add(ModBlocks.SIGMA_TRIAL_ALTAR);
 				entries.add(ModItems.NAI_KID_SPAWN_EGG);
 				entries.add(ModItems.NAI_WA_SPAWN_EGG);
 				entries.add(ModItems.DOUNAI_SPAWN_EGG);
+				entries.add(ModItems.SIGMA_BOSS_SPAWN_EGG);
 			})
 			.build()
 	);

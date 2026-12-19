@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "state=idle_initial": {
+      "model": "nailoong:block/sigma_trial_altar"
+    },
+    "state=active": {
+      "model": "nailoong:block/sigma_trial_altar_active"
+    },
+    "state=reignitable": {
+      "model": "nailoong:block/sigma_trial_altar_reignitable"
+    }
+  }
+}

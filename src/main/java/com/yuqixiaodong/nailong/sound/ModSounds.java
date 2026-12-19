@@ -18,6 +18,8 @@ public class ModSounds {
 	public static final SoundEvent DOUNAI_GAMBLE_WIN = registerSoundEvent("dounai_gamble_win");
 	public static final SoundEvent DOUNAI_GAMBLE_LOSE = registerSoundEvent("dounai_gamble_lose");
 	public static final SoundEvent NAI_DOG_TAME = registerSoundEvent("nai_dog_tame");
+	public static final SoundEvent SIGMA_BOSS_BGM = registerSoundEvent("sigma_boss_bgm");
+	public static final SoundEvent MUSIC_DISC_SIGMA_BGM = registerSoundEvent("music_disc.sigma_bgm");
 
 	private static SoundEvent registerSoundEvent(String name) {
 		Identifier id = Nailoong.id(name);

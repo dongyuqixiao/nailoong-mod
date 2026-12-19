@@ -1,13 +1,17 @@
 package com.yuqixiaodong.nailong.assimilation;
 
 import com.yuqixiaodong.nailong.Nailoong;
+import com.yuqixiaodong.nailong.accessory.AccessoryManager;
 import com.yuqixiaodong.nailong.attachment.AssimilationData;
 import com.yuqixiaodong.nailong.attachment.ModAttachments;
+import com.yuqixiaodong.nailong.boss.SigmaArenaManager;
 import com.yuqixiaodong.nailong.effect.ModStatusEffects;
 import com.yuqixiaodong.nailong.entity.ModEntities;
+import com.yuqixiaodong.nailong.entity.NaiDogEntity;
 import com.yuqixiaodong.nailong.entity.NaiWaEntity;
 import com.yuqixiaodong.nailong.item.ModItems;
 import com.yuqixiaodong.nailong.sound.ModSounds;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -20,6 +24,9 @@ import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.SpawnReason;
+import net.minecraft.entity.attribute.EntityAttributeInstance;
+import net.minecraft.entity.attribute.EntityAttributeModifier;
+import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageType;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -72,6 +79,9 @@ public class NailoongAssimilationManager {
 
 	private static final Map<UUID, Long> MELEE_ASSIMILATION_ICD_UNTIL_TICK = new ConcurrentHashMap<>();
 	private static final Map<UUID, Long> DOUBLE_RATE_UNTIL_TICK = new ConcurrentHashMap<>();
+	private static final Map<UUID, Double> NATURAL_TICK_FRACTION = new ConcurrentHashMap<>();
+	private static final Identifier GEM_SET_MAX_HEALTH_MODIFIER_ID = Nailoong.id("nailoong_gem_set_max_health");
+	private static final double GEM_SET_MAX_HEALTH_BONUS = 10.0;
 
 	public static final RegistryKey<DamageType> ASSIMILATION_DAMAGE_TYPE = RegistryKey.of(
 		RegistryKeys.DAMAGE_TYPE,
@@ -88,18 +98,46 @@ public class NailoongAssimilationManager {
 	private static final Identifier POISON_ID = idOf(StatusEffects.POISON);
 	private static final Identifier NAUSEA_ID = idOf(StatusEffects.NAUSEA);
 	private static final Identifier DARKNESS_ID = idOf(StatusEffects.DARKNESS);
+	private static final Identifier WEAKNESS_ID = idOf(StatusEffects.WEAKNESS);
 	private static final Identifier HUNGER_ID = idOf(StatusEffects.HUNGER);
 
-	// 7 选 1 不重复负面池（已移除发光 GLOWING）
+	// 7 选 1 不重复负面池（已移除发光 GLOWING；按目标层数三档门控）
 	private static final List<Identifier> CURSE_POOL = List.of(
 		idOf(StatusEffects.SLOWNESS),
 		idOf(StatusEffects.MINING_FATIGUE),
-		idOf(StatusEffects.WEAKNESS),
+		WEAKNESS_ID,
 		HUNGER_ID,
 		NAUSEA_ID,
 		DARKNESS_ID,
 		POISON_ID
 	);
+
+	private static boolean isCurseAllowedAtStage(Identifier curseId, int stage) {
+		if (stage <= 1) {
+			return !curseId.equals(DARKNESS_ID) && !curseId.equals(NAUSEA_ID) && !curseId.equals(WEAKNESS_ID);
+		}
+		if (stage == 2) {
+			return !curseId.equals(WEAKNESS_ID);
+		}
+		return true;
+	}
+
+	private static List<Identifier> getCurseCandidatesForStage(List<Identifier> existingStack, int targetStage) {
+		List<Identifier> available = new ArrayList<>();
+		for (Identifier candidate : CURSE_POOL) {
+			if (!existingStack.contains(candidate) && isCurseAllowedAtStage(candidate, targetStage)) {
+				available.add(candidate);
+			}
+		}
+		if (available.isEmpty()) {
+			for (Identifier candidate : CURSE_POOL) {
+				if (!existingStack.contains(candidate)) {
+					available.add(candidate);
+				}
+			}
+		}
+		return available;
+	}
 
 	private static Identifier idOf(RegistryEntry<StatusEffect> entry) {
 		return entry.getKey().orElseThrow().getValue();
@@ -113,14 +151,22 @@ public class NailoongAssimilationManager {
 		});
 
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			UUID uuid = handler.getPlayer().getUuid();
+			ServerPlayerEntity player = handler.getPlayer();
+			UUID uuid = player.getUuid();
+			removeGemArmorMaxHealth(player);
 			MELEE_ASSIMILATION_ICD_UNTIL_TICK.remove(uuid);
 			DOUBLE_RATE_UNTIL_TICK.remove(uuid);
+			NATURAL_TICK_FRACTION.remove(uuid);
 		});
+
+		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) ->
+			syncGemArmorMaxHealth(player)
+		);
 
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			MELEE_ASSIMILATION_ICD_UNTIL_TICK.clear();
 			DOUBLE_RATE_UNTIL_TICK.clear();
+			NATURAL_TICK_FRACTION.clear();
 		});
 
 		ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
@@ -129,6 +175,7 @@ public class NailoongAssimilationManager {
 				newPlayer.setAttached(ModAttachments.ASSIMILATION_DATA, AssimilationData.EMPTY);
 				MELEE_ASSIMILATION_ICD_UNTIL_TICK.remove(oldPlayer.getUuid());
 				DOUBLE_RATE_UNTIL_TICK.remove(oldPlayer.getUuid());
+				NATURAL_TICK_FRACTION.remove(oldPlayer.getUuid());
 			} else {
 				newPlayer.setAttached(ModAttachments.ASSIMILATION_DATA, oldData.withAssimilatedDeath(false));
 			}
@@ -142,6 +189,13 @@ public class NailoongAssimilationManager {
 						oldPlayer.equipStack(slot, ItemStack.EMPTY);
 					}
 				}
+			}
+		});
+
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+			syncGemArmorMaxHealth(newPlayer);
+			if (!alive && isWearingFullGemArmor(newPlayer)) {
+				newPlayer.setHealth(newPlayer.getMaxHealth());
 			}
 		});
 	}
@@ -195,6 +249,9 @@ public class NailoongAssimilationManager {
 			return;
 		}
 
+		// 无论创造/旁观/生存，均精确同步二阶宝石甲 +10.0 最大生命值修饰符，防止脱甲残留
+		syncGemArmorMaxHealth(player);
+
 		// 创造/旁观状态下暂停倒计时、冻结消耗与诅咒补回，仅同步状态栏显示
 		if (player.isCreative() || player.isSpectator()) {
 			syncReturnToMasterEffect(player, false);
@@ -203,6 +260,7 @@ public class NailoongAssimilationManager {
 
 		AssimilationData data = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
 		boolean frozen = data.freezeTicks() > 0;
+		boolean overloadLocked = AccessoryManager.isOverloadActive(player) || SigmaArenaManager.isPlayerInCutscene(player);
 		if (frozen) {
 			player.setAttached(ModAttachments.ASSIMILATION_DATA, data.withFreezeTicks(data.freezeTicks() - 1));
 		}
@@ -210,9 +268,17 @@ public class NailoongAssimilationManager {
 		if (isWearingFullGemArmor(player)) {
 			activateGemArmorSet(player);
 			applySetBuffsAndResonance(player);
-			if (!frozen) {
-				int step = isDoubleAssimilationRateActive(player) ? 2 : 1;
-				advanceAssimilationTicks(player, step);
+			if (!frozen && !overloadLocked) {
+				double rate = isDoubleAssimilationRateActive(player) ? 2.0 : 1.0;
+				if (NaiDogEntity.hasAwakenedDampingDogNearby(player)) {
+					rate *= 0.85;
+				}
+				double acc = NATURAL_TICK_FRACTION.getOrDefault(player.getUuid(), 0.0) + rate;
+				int step = (int) Math.floor(acc);
+				NATURAL_TICK_FRACTION.put(player.getUuid(), acc - step);
+				if (step > 0) {
+					advanceAssimilationTicks(player, step);
+				}
 			}
 		}
 
@@ -251,6 +317,12 @@ public class NailoongAssimilationManager {
 		ensureEffect(player, StatusEffects.RESISTANCE, 60, 0, 40, true, false);
 		ensureEffect(player, StatusEffects.FIRE_RESISTANCE, 60, 0, 40, true, false);
 		ensureEffect(player, StatusEffects.SPEED, 60, 0, 40, true, false);
+
+		// 生命恢复 I：原版每 50 ticks (duration % 50 == 0) 跳血，严禁每 tick 硬刷新；不覆盖黄桃等高阶恢复
+		StatusEffectInstance regen = player.getStatusEffect(StatusEffects.REGENERATION);
+		if (regen == null || (regen.getAmplifier() == 0 && regen.getDuration() <= 49)) {
+			player.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 249, 0, true, false, true));
+		}
 
 		Item held = player.getMainHandStack().getItem();
 		if (held == ModItems.NAILOONG_GEM_SWORD) {
@@ -292,6 +364,37 @@ public class NailoongAssimilationManager {
 		}
 	}
 
+	private static void syncGemArmorMaxHealth(ServerPlayerEntity player) {
+		EntityAttributeInstance maxHealth = player.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH);
+		if (maxHealth == null) {
+			return;
+		}
+		if (isWearingFullGemArmor(player)) {
+			if (maxHealth.getModifier(GEM_SET_MAX_HEALTH_MODIFIER_ID) == null) {
+				maxHealth.addTemporaryModifier(new EntityAttributeModifier(
+					GEM_SET_MAX_HEALTH_MODIFIER_ID,
+					GEM_SET_MAX_HEALTH_BONUS,
+					EntityAttributeModifier.Operation.ADD_VALUE
+				));
+			}
+		} else {
+			removeGemArmorMaxHealth(player);
+		}
+	}
+
+	private static void removeGemArmorMaxHealth(ServerPlayerEntity player) {
+		EntityAttributeInstance maxHealth = player.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH);
+		if (maxHealth == null) {
+			return;
+		}
+		if (maxHealth.getModifier(GEM_SET_MAX_HEALTH_MODIFIER_ID) != null) {
+			maxHealth.removeModifier(GEM_SET_MAX_HEALTH_MODIFIER_ID);
+		}
+		if (player.getHealth() > player.getMaxHealth()) {
+			player.setHealth(player.getMaxHealth());
+		}
+	}
+
 	private static void ensureEffect(
 		ServerPlayerEntity player,
 		RegistryEntry<StatusEffect> effect,
@@ -319,12 +422,8 @@ public class NailoongAssimilationManager {
 
 		int pushedStage = 0;
 		while (nextStack.size() < targetCurses) {
-			List<Identifier> available = new ArrayList<>();
-			for (Identifier candidate : CURSE_POOL) {
-				if (!nextStack.contains(candidate)) {
-					available.add(candidate);
-				}
-			}
+			int nextStage = nextStack.size() + 1;
+			List<Identifier> available = getCurseCandidatesForStage(nextStack, nextStage);
 			if (available.isEmpty()) {
 				break;
 			}
@@ -336,7 +435,9 @@ public class NailoongAssimilationManager {
 		AssimilationData updated = new AssimilationData(newTicks, nextStack, data.assimilatedDeath(), data.freezeTicks());
 		player.setAttached(ModAttachments.ASSIMILATION_DATA, updated);
 
-		boolean shouldExecute = newTicks >= EXECUTION_TICKS && canAdvanceAssimilation(player);
+		boolean shouldExecute = newTicks >= EXECUTION_TICKS
+			&& canAdvanceAssimilation(player)
+			&& !AccessoryManager.isOverloadActive(player);
 		if (pushedStage > 0 && !shouldExecute) {
 			player.sendMessage(Text.translatable("message.nailoong.assimilation.stage_" + pushedStage), true);
 		}
@@ -349,6 +450,58 @@ public class NailoongAssimilationManager {
 			syncReturnToMasterEffect(player, true);
 		}
 		return updated;
+	}
+
+	/**
+	 * 强制增加同化进度（无视三阶药剂冻结减半、无视普攻 ICD 与脱甲限制），供「借命过载」反噬结算使用。
+	 */
+	public static AssimilationData addAssimilationTicksBypassFreeze(ServerPlayerEntity player, int ticksToAdd) {
+		if (player == null) {
+			return AssimilationData.EMPTY;
+		}
+		AssimilationData data = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
+		if (ticksToAdd <= 0 || !player.isAlive() || player.isDead() || player.isCreative() || player.isSpectator()) {
+			return data;
+		}
+
+		int newTicks = data.assimilationTicks() + ticksToAdd;
+		int targetCurses = Math.min(newTicks / TICKS_PER_STAGE, MAX_CURSE_STACK);
+		List<Identifier> nextStack = new ArrayList<>(data.curseStack());
+
+		int pushedStage = 0;
+		while (nextStack.size() < targetCurses) {
+			int nextStage = nextStack.size() + 1;
+			List<Identifier> available = getCurseCandidatesForStage(nextStack, nextStage);
+			if (available.isEmpty()) {
+				break;
+			}
+			Identifier picked = available.get(player.getRandom().nextInt(available.size()));
+			nextStack.add(picked);
+			pushedStage = nextStack.size();
+		}
+
+		AssimilationData updated = new AssimilationData(newTicks, nextStack, data.assimilatedDeath(), data.freezeTicks());
+		player.setAttached(ModAttachments.ASSIMILATION_DATA, updated);
+
+		boolean shouldExecute = newTicks >= EXECUTION_TICKS;
+		if (pushedStage > 0 && !shouldExecute) {
+			player.sendMessage(Text.translatable("message.nailoong.assimilation.stage_" + pushedStage), true);
+		}
+
+		if (shouldExecute) {
+			executeAssimilationDeath(player);
+			return player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
+		}
+		syncReturnToMasterEffect(player, true);
+		return updated;
+	}
+
+	public static int getAssimilationStage(ServerPlayerEntity player) {
+		if (player == null) {
+			return 0;
+		}
+		int ticks = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA).assimilationTicks();
+		return Math.min(MAX_CURSE_STACK, ticks / TICKS_PER_STAGE);
 	}
 
 	/**
@@ -457,6 +610,9 @@ public class NailoongAssimilationManager {
 			AssimilationData data = player.getAttachedOrCreate(ModAttachments.ASSIMILATION_DATA);
 			boolean frozen = data.freezeTicks() > 0;
 			int effectiveTicks = frozen ? Math.max(1, ticks / 2) : ticks;
+			if (NaiDogEntity.hasAwakenedDampingDogNearby(player)) {
+				effectiveTicks = Math.max(1, Math.round(effectiveTicks * 0.85f));
+			}
 			advanceAssimilationTicks(player, effectiveTicks);
 			if (player.isAlive() && !player.isDead()) {
 				syncReturnToMasterEffect(player, true);
@@ -559,6 +715,7 @@ public class NailoongAssimilationManager {
 		player.removeStatusEffect(ModStatusEffects.NAI_TAINT);
 		MELEE_ASSIMILATION_ICD_UNTIL_TICK.remove(player.getUuid());
 		DOUBLE_RATE_UNTIL_TICK.remove(player.getUuid());
+		NATURAL_TICK_FRACTION.remove(player.getUuid());
 		player.setAttached(ModAttachments.ASSIMILATION_DATA, AssimilationData.EMPTY);
 		syncReturnToMasterEffect(player, true);
 		return AssimilationData.EMPTY;
@@ -582,6 +739,7 @@ public class NailoongAssimilationManager {
 		player.setAttached(ModAttachments.ASSIMILATION_DATA, current.withAssimilatedDeath(true));
 		MELEE_ASSIMILATION_ICD_UNTIL_TICK.remove(player.getUuid());
 		DOUBLE_RATE_UNTIL_TICK.remove(player.getUuid());
+		NATURAL_TICK_FRACTION.remove(player.getUuid());
 		player.removeStatusEffect(ModStatusEffects.RETURN_TO_MASTER);
 		player.removeStatusEffect(ModStatusEffects.NAI_TAINT);
 

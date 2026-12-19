@@ -25,6 +25,7 @@ public class AntiAssimilationPotionItem extends Item {
 	private final int reduceTicks;
 	private final int freezeTicks;
 	private final int cooldownTicks;
+	private final float healAmount;
 	private final String tooltipKey;
 
 	public AntiAssimilationPotionItem(
@@ -32,12 +33,14 @@ public class AntiAssimilationPotionItem extends Item {
 		int reduceTicks,
 		int freezeTicks,
 		int cooldownTicks,
+		float healAmount,
 		String tooltipKey
 	) {
 		super(settings);
 		this.reduceTicks = reduceTicks;
 		this.freezeTicks = freezeTicks;
 		this.cooldownTicks = cooldownTicks;
+		this.healAmount = healAmount;
 		this.tooltipKey = tooltipKey;
 	}
 
@@ -67,6 +70,9 @@ public class AntiAssimilationPotionItem extends Item {
 			Criteria.CONSUME_ITEM.trigger(serverPlayer, stack);
 			serverPlayer.incrementStat(Stats.USED.getOrCreateStat(this));
 			NailoongAssimilationManager.reduceAssimilationTicks(serverPlayer, this.reduceTicks);
+			if (this.healAmount > 0.0f && serverPlayer.isAlive()) {
+				serverPlayer.heal(this.healAmount);
+			}
 			if (this.freezeTicks > 0) {
 				NailoongAssimilationManager.applyFreezeTicks(serverPlayer, this.freezeTicks);
 				serverPlayer.sendMessage(Text.translatable("message.nailoong.anti_assimilation.drank_freeze"), true);

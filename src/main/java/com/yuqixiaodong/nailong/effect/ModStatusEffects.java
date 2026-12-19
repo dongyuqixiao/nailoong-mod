@@ -23,6 +23,11 @@ public class ModStatusEffects {
 		new SimpleStatusEffect(StatusEffectCategory.HARMFUL, 0xFFAA2B)
 	);
 
+	public static final RegistryEntry<StatusEffect> SIGMA_STUN = register(
+		"sigma_stun",
+		new SigmaStunStatusEffect(StatusEffectCategory.HARMFUL, 0xE6A817)
+	);
+
 	private static RegistryEntry<StatusEffect> register(String path, StatusEffect effect) {
 		return Registry.registerReference(Registries.STATUS_EFFECT, Nailoong.id(path), effect);
 	}

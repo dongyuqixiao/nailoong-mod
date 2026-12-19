@@ -2,10 +2,19 @@ package com.yuqixiaodong.nailong.entity;
 
 import com.yuqixiaodong.nailong.assimilation.NailoongAssimilationManager;
 import com.yuqixiaodong.nailong.block.ModBlocks;
+import com.yuqixiaodong.nailong.item.ModItems;
 import com.yuqixiaodong.nailong.sound.ModSounds;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttribute;
+import net.minecraft.entity.attribute.EntityAttributeInstance;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Box;
 import net.minecraft.entity.ai.goal.ActiveTargetGoal;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
 import net.minecraft.entity.ai.goal.LookAtEntityGoal;
@@ -74,6 +83,10 @@ public class NaiWaEntity extends HostileEntity implements RaidParticipant {
 		NaiWaEntity.class,
 		TrackedDataHandlerRegistry.BOOLEAN
 	);
+	private static final TrackedData<Byte> VARIANT = DataTracker.registerData(
+		NaiWaEntity.class,
+		TrackedDataHandlerRegistry.BYTE
+	);
 
 	private static final DustParticleEffect SONIC_GOLD_PARTICLE = new DustParticleEffect(
 		new Vector3f(1.0f, 0.82f, 0.2f),
@@ -105,6 +118,10 @@ public class NaiWaEntity extends HostileEntity implements RaidParticipant {
 	private Vec3d leapTargetPos;
 	@Nullable
 	private BlockPos admireBlockPos;
+	@Nullable
+	private Box forbiddenArenaBounds;
+	@Nullable
+	private BlockPos forbiddenPushbackPos;
 
 	private int croakCooldown = 80;
 	private int laughCooldown = 100;
@@ -138,6 +155,7 @@ public class NaiWaEntity extends HostileEntity implements RaidParticipant {
 		builder.add(SKILL_STATE, SKILL_IDLE);
 		builder.add(SKILL_ELAPSED, 0);
 		builder.add(ENRAGED, false);
+		builder.add(VARIANT, NaiWaVariant.NORMAL.getId());
 	}
 
 	@Override
@@ -189,7 +207,93 @@ public class NaiWaEntity extends HostileEntity implements RaidParticipant {
 
 	@Override
 	public boolean canImmediatelyDespawn(double distanceSquared) {
-		return !this.isRaidMember() && super.canImmediatelyDespawn(distanceSquared);
+		return !this.isRaidMember() && !this.getVariant().isRuinGuard() && super.canImmediatelyDespawn(distanceSquared);
+	}
+
+	public NaiWaVariant getVariant() {
+		return NaiWaVariant.byId(this.dataTracker.get(VARIANT));
+	}
+
+	@Override
+	protected Text getDefaultName() {
+		return switch (this.getVariant()) {
+			case FIT_NAI_WA -> Text.translatable("entity.nailoong.fit_nai_wa");
+			case MUSCLE_WA_AXE, MUSCLE_WA_SWORD -> Text.translatable("entity.nailoong.muscle_wa");
+			default -> super.getDefaultName();
+		};
+	}
+
+	public void setVariant(NaiWaVariant variant, boolean resetHealth) {
+		NaiWaVariant safe = variant == null ? NaiWaVariant.NORMAL : variant;
+		this.dataTracker.set(VARIANT, safe.getId());
+		if (safe.isRuinGuard()) {
+			this.setPersistent();
+		}
+		switch (safe) {
+			case NORMAL -> {
+				setBaseAttr(EntityAttributes.GENERIC_MAX_HEALTH, 110.0);
+				setBaseAttr(EntityAttributes.GENERIC_ARMOR, 6.0);
+				setBaseAttr(EntityAttributes.GENERIC_ATTACK_DAMAGE, 8.0);
+				setBaseAttr(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.65);
+				this.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+			}
+			case FIT_NAI_WA -> {
+				setBaseAttr(EntityAttributes.GENERIC_MAX_HEALTH, 150.0);
+				setBaseAttr(EntityAttributes.GENERIC_ARMOR, 12.0);
+				setBaseAttr(EntityAttributes.GENERIC_ATTACK_DAMAGE, 10.0);
+				setBaseAttr(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.80);
+				this.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+			}
+			case MUSCLE_WA_AXE -> {
+				// 奶龙宝石斧附加 +8.5 伤害，基础设 3.0 -> 最终普攻精准 11.5
+				setBaseAttr(EntityAttributes.GENERIC_MAX_HEALTH, 150.0);
+				setBaseAttr(EntityAttributes.GENERIC_ARMOR, 12.0);
+				setBaseAttr(EntityAttributes.GENERIC_ATTACK_DAMAGE, 3.0);
+				setBaseAttr(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.80);
+				this.equipStack(EquipmentSlot.MAINHAND, new ItemStack(ModItems.NAILOONG_GEM_AXE));
+				this.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0.0f);
+			}
+			case MUSCLE_WA_SWORD -> {
+				// 奶龙宝石剑附加 +6.5 伤害，基础设 3.0 -> 最终普攻精准 9.5
+				setBaseAttr(EntityAttributes.GENERIC_MAX_HEALTH, 150.0);
+				setBaseAttr(EntityAttributes.GENERIC_ARMOR, 12.0);
+				setBaseAttr(EntityAttributes.GENERIC_ATTACK_DAMAGE, 3.0);
+				setBaseAttr(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.80);
+				this.equipStack(EquipmentSlot.MAINHAND, new ItemStack(ModItems.NAILOONG_GEM_SWORD));
+				this.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0.0f);
+			}
+		}
+		if (resetHealth) {
+			this.setHealth(this.getMaxHealth());
+		} else if (this.getHealth() > this.getMaxHealth()) {
+			this.setHealth(this.getMaxHealth());
+		}
+	}
+
+	private void setBaseAttr(RegistryEntry<EntityAttribute> attr, double value) {
+		EntityAttributeInstance instance = this.getAttributeInstance(attr);
+		if (instance != null) {
+			instance.setBaseValue(value);
+		}
+	}
+
+	public void setForbiddenArenaBounds(@Nullable Box box, @Nullable BlockPos pushbackPos) {
+		this.forbiddenArenaBounds = box;
+		this.forbiddenPushbackPos = pushbackPos == null ? null : pushbackPos.toImmutable();
+	}
+
+	@Override
+	public boolean disablesShield() {
+		return this.getVariant() == NaiWaVariant.MUSCLE_WA_AXE || super.disablesShield();
+	}
+
+	@Override
+	protected void dropEquipment(ServerWorld world, DamageSource source, boolean causedByPlayer) {
+		// 肌肉蛙手持奶龙宝石武器严禁掉落
+		if (this.getVariant().isMuscleWa()) {
+			return;
+		}
+		super.dropEquipment(world, source, causedByPlayer);
 	}
 
 	public byte getSkillState() {
@@ -238,19 +342,67 @@ public class NaiWaEntity extends HostileEntity implements RaidParticipant {
 	public void writeCustomDataToNbt(NbtCompound nbt) {
 		super.writeCustomDataToNbt(nbt);
 		nbt.putBoolean("NailoongRaidMember", this.isRaidMember());
+		nbt.putByte("NaiWaVariant", this.getVariant().getId());
 		if (this.raidId != null) {
 			nbt.putUuid("NailoongRaidId", this.raidId);
+		}
+		if (this.forbiddenArenaBounds != null) {
+			nbt.putBoolean("HasForbiddenBounds", true);
+			nbt.putDouble("ForbiddenMinX", this.forbiddenArenaBounds.minX);
+			nbt.putDouble("ForbiddenMinY", this.forbiddenArenaBounds.minY);
+			nbt.putDouble("ForbiddenMinZ", this.forbiddenArenaBounds.minZ);
+			nbt.putDouble("ForbiddenMaxX", this.forbiddenArenaBounds.maxX);
+			nbt.putDouble("ForbiddenMaxY", this.forbiddenArenaBounds.maxY);
+			nbt.putDouble("ForbiddenMaxZ", this.forbiddenArenaBounds.maxZ);
+		}
+		if (this.forbiddenPushbackPos != null) {
+			nbt.putInt("PushbackX", this.forbiddenPushbackPos.getX());
+			nbt.putInt("PushbackY", this.forbiddenPushbackPos.getY());
+			nbt.putInt("PushbackZ", this.forbiddenPushbackPos.getZ());
 		}
 	}
 
 	@Override
 	public void readCustomDataFromNbt(NbtCompound nbt) {
+		float savedHealth = nbt.contains("Health", NbtElement.NUMBER_TYPE) ? nbt.getFloat("Health") : -1.0f;
 		super.readCustomDataFromNbt(nbt);
 		this.setRaidMember(nbt.getBoolean("NailoongRaidMember"));
+		if (nbt.contains("NaiWaVariant", NbtElement.NUMBER_TYPE)) {
+			this.setVariant(NaiWaVariant.byId(nbt.getByte("NaiWaVariant")), false);
+		}
+		if (this.getVariant().isMuscleWa()) {
+			this.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0.0f);
+		}
+		if (savedHealth > 0.0f) {
+			this.setHealth(Math.min(savedHealth, this.getMaxHealth()));
+		}
 		if (nbt.containsUuid("NailoongRaidId")) {
 			this.raidId = nbt.getUuid("NailoongRaidId");
 		} else {
 			this.raidId = null;
+		}
+		if (nbt.getBoolean("HasForbiddenBounds")) {
+			this.forbiddenArenaBounds = new Box(
+				nbt.getDouble("ForbiddenMinX"),
+				nbt.getDouble("ForbiddenMinY"),
+				nbt.getDouble("ForbiddenMinZ"),
+				nbt.getDouble("ForbiddenMaxX"),
+				nbt.getDouble("ForbiddenMaxY"),
+				nbt.getDouble("ForbiddenMaxZ")
+			);
+		} else {
+			this.forbiddenArenaBounds = null;
+		}
+		if (nbt.contains("PushbackX", NbtElement.NUMBER_TYPE)
+			&& nbt.contains("PushbackY", NbtElement.NUMBER_TYPE)
+			&& nbt.contains("PushbackZ", NbtElement.NUMBER_TYPE)) {
+			this.forbiddenPushbackPos = new BlockPos(
+				nbt.getInt("PushbackX"),
+				nbt.getInt("PushbackY"),
+				nbt.getInt("PushbackZ")
+			);
+		} else {
+			this.forbiddenPushbackPos = null;
 		}
 		this.dataTracker.set(ENRAGED, this.getHealth() <= this.getMaxHealth() * 0.5f);
 	}
@@ -264,6 +416,13 @@ public class NaiWaEntity extends HostileEntity implements RaidParticipant {
 				onClientStartLaughingCallback.accept(this);
 			}
 			this.wasClientLaughing = laughingNow;
+
+			if (this.getVariant().isRuinGuard() && this.age % 4 == 0) {
+				double ox = (this.random.nextDouble() - 0.5) * 1.1;
+				double oy = 0.25 + this.random.nextDouble() * 1.55;
+				double oz = (this.random.nextDouble() - 0.5) * 1.1;
+				this.getWorld().addParticle(SONIC_GOLD_PARTICLE, this.getX() + ox, this.getY() + oy, this.getZ() + oz, 0.0, 0.02, 0.0);
+			}
 		}
 	}
 
@@ -273,8 +432,11 @@ public class NaiWaEntity extends HostileEntity implements RaidParticipant {
 			return false;
 		}
 		boolean hit = super.tryAttack(target);
-		if (hit && !this.getWorld().isClient && target instanceof ServerPlayerEntity player) {
-			if (this.getRandom().nextFloat() < 0.45f) {
+		if (hit && !this.getWorld().isClient) {
+			if (this.getVariant().isMuscleWa() && target instanceof LivingEntity living) {
+				living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 60, 0));
+			}
+			if (target instanceof ServerPlayerEntity player && this.getRandom().nextFloat() < 0.45f) {
 				NailoongAssimilationManager.addAssimilationTicks(player, 240, true, this);
 			}
 		}
@@ -347,6 +509,41 @@ public class NaiWaEntity extends HostileEntity implements RaidParticipant {
 
 		this.dataTracker.set(ENRAGED, this.getHealth() <= this.getMaxHealth() * 0.5f);
 
+		// 常驻护卫 Buff（隐藏原版灰色药水泡防遮挡金色琥珀粒子）
+		NaiWaVariant variant = this.getVariant();
+		if (variant == NaiWaVariant.MUSCLE_WA_AXE) {
+			StatusEffectInstance existing = this.getStatusEffect(StatusEffects.RESISTANCE);
+			if (existing == null || existing.getDuration() <= 40) {
+				this.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 80, 0, true, false, true));
+			}
+		} else if (variant == NaiWaVariant.MUSCLE_WA_SWORD) {
+			StatusEffectInstance existing = this.getStatusEffect(StatusEffects.REGENERATION);
+			if (existing == null || existing.getDuration() <= 40) {
+				this.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 80, 1, true, false, true));
+			}
+		}
+
+		// Boss 房禁区边界弹回保护（批次 4 遗迹接入）
+		if (this.forbiddenArenaBounds != null && this.getBoundingBox().intersects(this.forbiddenArenaBounds)) {
+			this.getNavigation().stop();
+			if (this.getSkillState() == SKILL_LEAPING || this.getSkillState() == SKILL_LEAP_CHARGE) {
+				this.enterSkill(SKILL_IDLE);
+			}
+			if (this.forbiddenPushbackPos != null) {
+				Vec3d pushTarget = Vec3d.ofBottomCenter(this.forbiddenPushbackPos);
+				Vec3d dir = pushTarget.subtract(this.getPos());
+				double distSq = dir.horizontalLengthSquared();
+				if (distSq > 0.04) {
+					Vec3d norm = dir.normalize();
+					this.setVelocity(norm.x * 0.65, 0.25, norm.z * 0.65);
+					this.velocityModified = true;
+				} else {
+					this.refreshPositionAndAngles(pushTarget.x, pushTarget.y, pushTarget.z, this.getYaw(), this.getPitch());
+				}
+			}
+			return;
+		}
+
 		byte state = this.getSkillState();
 		if (state != SKILL_IDLE) {
 			int elapsed = this.getSkillElapsed() + 1;
@@ -384,11 +581,21 @@ public class NaiWaEntity extends HostileEntity implements RaidParticipant {
 
 		boolean elevated = target.getY() - this.getY() >= 1.8 && dist <= 14.0;
 		if (this.laughCooldown <= 0 && ((dist >= 5.5 && dist <= 14.0) || elevated)) {
-			this.laughTargetUuid = target.getUuid();
-			this.enterSkill(SKILL_LAUGHING);
-			this.getNavigation().stop();
-			this.getLookControl().lookAt(target, 40.0f, 40.0f);
-			return;
+			// 大笑错峰保护：10 格内已有其他奶蛙正在大笑时推迟 3 秒
+			List<NaiWaEntity> laughingPeers = this.getWorld().getEntitiesByClass(
+				NaiWaEntity.class,
+				this.getBoundingBox().expand(10.0),
+				other -> other != this && other.isAlive() && other.isLaughing() && other.squaredDistanceTo(this) <= 100.0
+			);
+			if (!laughingPeers.isEmpty()) {
+				this.laughCooldown = 60;
+			} else {
+				this.laughTargetUuid = target.getUuid();
+				this.enterSkill(SKILL_LAUGHING);
+				this.getNavigation().stop();
+				this.getLookControl().lookAt(target, 40.0f, 40.0f);
+				return;
+			}
 		}
 
 		if (this.tongueCooldown <= 0 && dist >= 6.5 && dist <= 15.0 && this.canSee(target)) {
@@ -617,6 +824,10 @@ public class NaiWaEntity extends HostileEntity implements RaidParticipant {
 
 	private void launchBodySlam() {
 		Vec3d dest = this.leapTargetPos != null ? this.leapTargetPos : this.getPos();
+		if (this.forbiddenArenaBounds != null && this.forbiddenArenaBounds.contains(dest)) {
+			this.enterSkill(SKILL_IDLE);
+			return;
+		}
 		Vec3d diff = dest.subtract(this.getPos());
 		double horiz = Math.sqrt(diff.x * diff.x + diff.z * diff.z);
 		double speed = MathHelper.clamp(horiz * 0.11, 0.5, 1.2);

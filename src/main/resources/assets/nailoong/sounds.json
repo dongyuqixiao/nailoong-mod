@@ -62,5 +62,22 @@
     "sounds": [
       "nailoong:nai_dog"
     ]
+  },
+  "sigma_boss_bgm": {
+    "subtitle": "sounds.nailoong.sigma_boss_bgm",
+    "sounds": [
+      {
+        "name": "nailoong:sigma_bgm",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.sigma_bgm": {
+    "sounds": [
+      {
+        "name": "nailoong:sigma_bgm",
+        "stream": true
+      }
+    ]
   }
 }

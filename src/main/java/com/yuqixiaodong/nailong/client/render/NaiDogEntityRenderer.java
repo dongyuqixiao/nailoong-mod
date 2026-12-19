@@ -13,6 +13,7 @@ public class NaiDogEntityRenderer extends MobEntityRenderer<NaiDogEntity, NaiDog
 
 	public NaiDogEntityRenderer(EntityRendererFactory.Context context) {
 		super(context, new NaiDogEntityModel(context.getPart(NaiDogEntityModel.LAYER)), 0.48f);
+		this.addFeature(new NaiDogCrystalFeatureRenderer(this));
 	}
 
 	@Override

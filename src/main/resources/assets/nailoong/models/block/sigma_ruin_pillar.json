@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "nailoong:block/sigma_ruin_pillar_top",
+    "side": "nailoong:block/sigma_ruin_pillar"
+  }
+}

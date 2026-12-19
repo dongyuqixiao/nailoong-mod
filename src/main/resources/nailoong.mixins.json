@@ -3,12 +3,21 @@
 	"package": "com.yuqixiaodong.nailong.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
+		"ChorusFruitItemMixin",
+		"EnderPearlEntityMixin",
 		"ExampleMixin",
 		"PlayerEntityMixin"
 	],
 	"client": [
 		"AbstractInventoryScreenMixin",
+		"CameraMixin",
 		"DrawContextInvoker",
+		"GameRendererMixin",
+		"InGameHudMixin",
+		"InventoryScreenMixin",
+		"KeyboardInputMixin",
+		"MinecraftClientMixin",
+		"MouseMixin",
 		"PlayerEntityRendererMixin"
 	],
 	"injectors": {

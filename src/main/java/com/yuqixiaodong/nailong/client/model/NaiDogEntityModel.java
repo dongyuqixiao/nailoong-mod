@@ -9,8 +9,10 @@ import net.minecraft.client.model.ModelPartBuilder;
 import net.minecraft.client.model.ModelPartData;
 import net.minecraft.client.model.ModelTransform;
 import net.minecraft.client.model.TexturedModelData;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.entity.model.EntityModelLayer;
 import net.minecraft.client.render.entity.model.SinglePartEntityModel;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
 
 /**
@@ -34,6 +36,9 @@ public class NaiDogEntityModel extends SinglePartEntityModel<NaiDogEntity> {
 	private final ModelPart frontLeftLeg;
 	private final ModelPart backRightLeg;
 	private final ModelPart backLeftLeg;
+	private final ModelPart awakenedSpineCrystals;
+	private final ModelPart awakenedNeckCrystals;
+	private final ModelPart awakenedTailCrystals;
 
 	public NaiDogEntityModel(ModelPart root) {
 		this.root = root;
@@ -49,6 +54,12 @@ public class NaiDogEntityModel extends SinglePartEntityModel<NaiDogEntity> {
 		this.frontLeftLeg = this.dogRoot.getChild("front_left_leg");
 		this.backRightLeg = this.dogRoot.getChild("back_right_leg");
 		this.backLeftLeg = this.dogRoot.getChild("back_left_leg");
+		this.awakenedSpineCrystals = this.body.getChild("awakened_spine_crystals");
+		this.awakenedNeckCrystals = this.body.getChild("awakened_neck_crystals");
+		this.awakenedTailCrystals = this.tailTip.getChild("awakened_tail_crystals");
+		this.awakenedSpineCrystals.visible = false;
+		this.awakenedNeckCrystals.visible = false;
+		this.awakenedTailCrystals.visible = false;
 	}
 
 	public static TexturedModelData getTexturedModelData() {
@@ -142,13 +153,29 @@ public class NaiDogEntityModel extends SinglePartEntityModel<NaiDogEntity> {
 			ModelTransform.of(0.0000F, -1.5500F, 0.0000F, 0.68000F, 0.00000F, 0.00000F)
 		);
 
-		tailMid.addChild(
+		ModelPartData tailTip = tailMid.addChild(
 			"tail_tip",
 			ModelPartBuilder.create()
 				.uv(211, 73).cuboid("tail_seg2", -0.5000F, -1.7500F, -0.5000F, 1, 2, 1, new Dilation(0.1000F, -0.1250F, 0.1000F), 211, 73)
 				.uv(229, 73).cuboid("tail_cap", -0.5000F, -2.0500F, -0.5000F, 1, 1, 1, new Dilation(-0.0750F, -0.1250F, -0.0750F), 229, 73),
 			ModelTransform.of(0.0000F, -1.6000F, 0.0000F, 0.62000F, 0.00000F, 0.00000F)
 		);
+
+		// Tier-1 awakened amber crystal clusters (hidden in Pass 1; drawn in Pass 2 via NaiDogCrystalFeatureRenderer)
+		ModelPartData spineCrystals = body.addChild("awakened_spine_crystals", ModelPartBuilder.create(), ModelTransform.NONE);
+		spineCrystals.addChild("cryst_spine_1", ModelPartBuilder.create().uv(0, 96).cuboid(-0.65F, -2.45F, -0.65F, 1.3F, 2.7F, 1.3F), ModelTransform.of(0.0F, -2.15F, -1.65F, -0.42F, 0.0F, 0.0F));
+		spineCrystals.addChild("cryst_spine_2", ModelPartBuilder.create().uv(20, 96).cuboid(-0.80F, -3.30F, -0.75F, 1.6F, 3.6F, 1.5F), ModelTransform.of(0.0F, -2.25F, -0.15F, -0.48F, 0.0F, 0.0F));
+		spineCrystals.addChild("cryst_spine_3", ModelPartBuilder.create().uv(40, 96).cuboid(-0.70F, -2.75F, -0.70F, 1.4F, 3.0F, 1.4F), ModelTransform.of(0.0F, -2.15F, 1.55F, -0.56F, 0.0F, 0.0F));
+		spineCrystals.addChild("cryst_spine_4", ModelPartBuilder.create().uv(60, 96).cuboid(-0.55F, -2.05F, -0.55F, 1.1F, 2.3F, 1.1F), ModelTransform.of(0.0F, -1.95F, 3.05F, -0.68F, 0.0F, 0.0F));
+
+		ModelPartData neckCrystals = body.addChild("awakened_neck_crystals", ModelPartBuilder.create(), ModelTransform.NONE);
+		neckCrystals.addChild("cryst_neck_r", ModelPartBuilder.create().uv(80, 96).cuboid(-0.55F, -2.35F, -0.55F, 1.1F, 2.6F, 1.1F), ModelTransform.of(-2.65F, -2.15F, -2.35F, -0.38F, -0.25F, -0.68F));
+		neckCrystals.addChild("cryst_neck_l", ModelPartBuilder.create().uv(100, 96).cuboid(-0.55F, -2.35F, -0.55F, 1.1F, 2.6F, 1.1F), ModelTransform.of(2.65F, -2.15F, -2.35F, -0.38F, 0.25F, 0.68F));
+		neckCrystals.addChild("cryst_neck_mid", ModelPartBuilder.create().uv(0, 120).cuboid(-0.50F, -1.65F, -0.50F, 1.0F, 1.9F, 1.0F), ModelTransform.of(0.0F, -2.75F, -2.85F, -0.52F, 0.0F, 0.0F));
+
+		ModelPartData tailCrystals = tailTip.addChild("awakened_tail_crystals", ModelPartBuilder.create(), ModelTransform.NONE);
+		tailCrystals.addChild("cryst_tail_main", ModelPartBuilder.create().uv(20, 120).cuboid(-0.45F, -1.55F, -0.45F, 0.9F, 1.7F, 0.9F), ModelTransform.of(0.0F, -1.65F, 0.0F, -0.20F, 0.0F, 0.0F));
+		tailCrystals.addChild("cryst_tail_side", ModelPartBuilder.create().uv(40, 120).cuboid(-0.35F, -1.15F, -0.35F, 0.7F, 1.3F, 0.7F), ModelTransform.of(0.35F, -1.25F, 0.15F, -0.32F, 0.35F, 0.52F));
 
 		dogRoot.addChild(
 			"front_right_leg",
@@ -302,5 +329,35 @@ public class NaiDogEntityModel extends SinglePartEntityModel<NaiDogEntity> {
 		this.tailBase.yaw = wagBase;
 		this.tailMid.yaw = wagMid;
 		this.tailTip.yaw = wagTip;
+
+		// Keep crystal clusters hidden during Pass 1 base texture render
+		this.awakenedSpineCrystals.visible = false;
+		this.awakenedNeckCrystals.visible = false;
+		this.awakenedTailCrystals.visible = false;
+	}
+
+	/**
+	 * Pass 2 专用：仅在奶狗 1 阶觉醒时渲染背脊、脖颈与尾尖的半透明微发光琥珀晶刺。
+	 */
+	public void renderAwakenedCrystals(MatrixStack matrices, VertexConsumer consumer, int light, int overlay) {
+		this.awakenedSpineCrystals.visible = true;
+		this.awakenedNeckCrystals.visible = true;
+		this.awakenedTailCrystals.visible = true;
+
+		matrices.push();
+		this.dogRoot.rotate(matrices);
+		this.body.rotate(matrices);
+		this.awakenedSpineCrystals.render(matrices, consumer, light, overlay);
+		this.awakenedNeckCrystals.render(matrices, consumer, light, overlay);
+
+		this.tailBase.rotate(matrices);
+		this.tailMid.rotate(matrices);
+		this.tailTip.rotate(matrices);
+		this.awakenedTailCrystals.render(matrices, consumer, light, overlay);
+		matrices.pop();
+
+		this.awakenedSpineCrystals.visible = false;
+		this.awakenedNeckCrystals.visible = false;
+		this.awakenedTailCrystals.visible = false;
 	}
 }
